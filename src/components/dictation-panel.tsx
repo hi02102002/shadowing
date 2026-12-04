@@ -215,6 +215,7 @@ export function DictationPanel({ youtubeId, segment, hasNext, onNext }: Props) {
           summary={analysis.data?.summary}
           mistakes={analysis.data?.mistakes}
           connectedSpeech={analysis.data?.connectedSpeech}
+          sentence={segment.text}
           onRetry={() => void analysis.refetch()}
         />
       )}

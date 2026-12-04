@@ -1,4 +1,4 @@
-import { AlertCircle, Clapperboard, Lightbulb, Loader2, Sparkles, Volume2 } from 'lucide-react'
+import { AlertCircle, Clapperboard, Lightbulb, Loader2, Snail, Sparkles, Volume2 } from 'lucide-react'
 import { useId } from 'react'
 import { Link } from '@tanstack/react-router'
 
@@ -8,7 +8,7 @@ import { Label } from '#/components/ui/label'
 import { Switch } from '#/components/ui/switch'
 import { useAccent, useAiAnalysis } from '#/hooks/use-app-settings'
 import { splitDrill } from '#/lib/drill-phrases'
-import { speak } from '#/lib/speech'
+import { speak, speakLong } from '#/lib/speech'
 import { cn } from '#/lib/utils'
 import { mistakeLabel } from '#/server/ai/prompts'
 import type { DictationAnalysis, PronunciationFeedback } from '#/server/ai/prompts'
@@ -22,11 +22,13 @@ interface Props {
   mistakes?: Mistake[]
   connectedSpeech?: DictationAnalysis['connectedSpeech']
   drills?: PronunciationFeedback['drills']
+  /** câu gốc: có thì mỗi lỗi có nút nghe cả câu, vì nối âm chỉ xảy ra khi đọc liền trong câu */
+  sentence?: string
   onRetry?: () => void
 }
 
 /** Khối phân tích AI dùng chung cho dictation và phát âm */
-export function AiFeedback({ status, error, summary, mistakes, connectedSpeech, drills, onRetry }: Props) {
+export function AiFeedback({ status, error, summary, mistakes, connectedSpeech, drills, sentence, onRetry }: Props) {
   if (status === 'pending') {
     return (
       <div className="flex items-center gap-2 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
@@ -93,6 +95,7 @@ export function AiFeedback({ status, error, summary, mistakes, connectedSpeech, 
                   {m.tip}
                 </p>
               )}
+              {sentence && <SentencePlay sentence={sentence} className="mt-2" />}
             </li>
           ))}
         </ul>
@@ -110,6 +113,7 @@ export function AiFeedback({ status, error, summary, mistakes, connectedSpeech, 
                 <span className="text-muted-foreground">→</span>
                 <span className="ipa rounded bg-accent px-1.5 text-accent-foreground">{c.sounds_like}</span>
                 <span className="text-muted-foreground">{c.note}</span>
+                {sentence && <SentencePlay sentence={sentence} compact />}
               </li>
             ))}
           </ul>
@@ -152,6 +156,40 @@ function DrillText({ text }: { text: string }) {
     ) : (
       <span key={i}>{p.text}</span>
     ),
+  )
+}
+
+/**
+ * Nghe cả câu gốc bằng giọng mẫu: /api/tts nhận chữ chứ không nhận IPA, đọc riêng cụm ('to a') thì máy đọc tách từ,
+ * còn đọc liền cả câu thì giọng mẫu tự nối âm như người bản xứ.
+ */
+function SentencePlay({ sentence, compact, className }: { sentence: string; compact?: boolean; className?: string }) {
+  const [accent] = useAccent()
+  const btn =
+    'inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium text-primary hover:bg-primary/10 focus-visible:outline-2 focus-visible:outline-primary'
+  return (
+    <span className={cn('inline-flex items-center gap-1', className)}>
+      <button
+        type="button"
+        onClick={() => speakLong(sentence, { accent })}
+        title={`Nghe cả câu: ${sentence}`}
+        aria-label="Nghe cả câu với tốc độ thường"
+        className={btn}
+      >
+        <Volume2 className="size-3.5" />
+        {!compact && 'Nghe nối âm trong câu'}
+      </button>
+      <button
+        type="button"
+        onClick={() => speakLong(sentence, { accent, rate: 0.7 })}
+        title={`Nghe chậm: ${sentence}`}
+        aria-label="Nghe cả câu chậm lại"
+        className={btn}
+      >
+        <Snail className="size-3.5" />
+        {!compact && 'Chậm'}
+      </button>
+    </span>
   )
 }
 

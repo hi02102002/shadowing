@@ -259,6 +259,7 @@ export function PronunciationPanel({ youtubeId, segment, mode }: Props) {
           summary={feedback.data?.summary}
           mistakes={feedback.data?.mistakes}
           drills={feedback.data?.drills}
+          sentence={segment.text}
           onRetry={() => void feedback.refetch()}
         />
       )}
@@ -323,7 +324,7 @@ export function PronunciationHistory({
   segment,
 }: {
   segmentId: number
-  segment?: Pick<SegmentView, 'startMs' | 'endMs'>
+  segment?: Pick<SegmentView, 'startMs' | 'endMs' | 'text'>
 }) {
   const { data } = useQuery(pronunciationHistoryQuery(segmentId))
   const [selectedAttempt, setSelectedAttempt] = useState<
@@ -460,6 +461,7 @@ export function PronunciationHistory({
                     summary={selectedAttempt.feedback.summary}
                     mistakes={selectedAttempt.feedback.mistakes}
                     drills={selectedAttempt.feedback.drills}
+                    sentence={segment?.text}
                   />
                 ) : (
                   <div className="flex items-start gap-2 rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
