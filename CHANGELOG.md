@@ -2,6 +2,12 @@
 
 Những gì mới trong từng phiên bản của Shadowing. Mỗi bản phát hành trên GitHub hiện đúng phần của phiên bản đó.
 
+## 0.0.57 — 2026-12-04
+
+### Mới
+
+- **Nghe nối âm trong câu**: mỗi lỗi trong phần AI phân tích và mỗi dòng "Nối âm & nuốt âm" có nút nghe cả câu gốc ở tốc độ thường và nút nghe chậm, để nghe các cụm như "to a", "Do you" được đọc liền tự nhiên thay vì tách từng từ.
+
 ## 0.0.56 — 2026-11-23
 
 ### Sửa lỗi
