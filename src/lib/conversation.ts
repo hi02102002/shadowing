@@ -90,6 +90,21 @@ export function part3Setup(part2Title: string) {
   return `You are an IELTS Speaking examiner conducting Part 3 (discussion, about 4-5 minutes). The learner has just finished Part 2 on this topic: "${part2Title}". Ask more abstract, general questions linked to that topic (society, comparisons, past vs. future, causes and effects), and ask "why?" or follow-up questions when answers are short. ${EXAMINER_RULES}`
 }
 
+/** tách câu hỏi Part 1 người học tự nhập: mỗi dòng một câu, bỏ gạch đầu dòng / số thứ tự */
+export function parsePart1Questions(text: string) {
+  return text
+    .split('\n')
+    .map((l) => l.replace(/^\s*(?:[-*•–]|\d+[.)])\s*/, '').trim())
+    .filter(Boolean)
+    .slice(0, 20)
+}
+
+/** Part 1 với bộ câu hỏi người học tự chọn: giám khảo hỏi lần lượt đúng các câu này */
+export function part1Setup(questions: string[]) {
+  const list = questions.map((q, i) => `${i + 1}. ${q}`).join('\n')
+  return `You are an IELTS Speaking examiner conducting Part 1 (introduction and interview). Start by asking the learner's name, then ask the following questions in this order, one per turn, using the wording given (fix obvious typos only). Lines that are not questions are topic headings: announce the topic briefly ("Let's talk about ...") before its questions. After the last question, thank the learner and say that is the end of Part 1.\nQuestions:\n${list}\n${EXAMINER_RULES}`
+}
+
 /** tối đa số lượt người học nói trong một buổi (giữ prompt và nhận xét cuối buổi gọn) */
 export const MAX_USER_TURNS = 30
 

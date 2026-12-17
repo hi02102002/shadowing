@@ -7,10 +7,13 @@ import { conversations, conversationTurns } from '#/db/schema.ts'
 import type { ConversationFeedback } from '#/db/schema.ts'
 import {
   CUSTOM_SCENARIO,
+  IELTS_PART1,
   IELTS_PART3,
   SCENARIOS,
   TALK_LEVELS,
   isIeltsScenario,
+  parsePart1Questions,
+  part1Setup,
   part3Setup,
 } from '#/lib/conversation.ts'
 import type { TalkLevel } from '#/lib/conversation.ts'
@@ -73,8 +76,8 @@ export const startConversation = createServerFn({ method: 'POST' })
   .validator(
     z.object({
       scenario: z.string(),
-      /** chủ đề tự nhập khi scenario = custom */
-      custom: z.string().trim().max(300).optional(),
+      /** chủ đề tự nhập khi scenario = custom; đề Part 2 với Part 3; danh sách câu hỏi với Part 1 */
+      custom: z.string().trim().max(3000).optional(),
       level: z.enum(TALK_LEVELS),
     }),
   )
@@ -83,10 +86,15 @@ export const startConversation = createServerFn({ method: 'POST' })
     let topic: string
     if (data.scenario === CUSTOM_SCENARIO) {
       if (!data.custom) throw new Error('Hãy nhập chủ đề muốn nói')
+      if (data.custom.length > 300) throw new Error('Chủ đề tối đa 300 ký tự')
       topic = data.custom
     } else if (data.scenario === IELTS_PART3) {
       if (!data.custom) throw new Error('Thiếu đề Part 2')
       topic = part3Setup(data.custom)
+    } else if (data.scenario === IELTS_PART1 && data.custom) {
+      const questions = parsePart1Questions(data.custom)
+      if (!questions.length) throw new Error('Chưa có câu hỏi Part 1 nào')
+      topic = part1Setup(questions)
     } else {
       const preset = SCENARIOS.find((s) => s.id === data.scenario)
       if (!preset) throw new Error('Không có tình huống này')

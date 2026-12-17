@@ -11,7 +11,7 @@ import { Textarea } from '#/components/ui/textarea'
 import { useAccent, useSpeakMaxSeconds, useSpeakPrepSeconds } from '#/hooks/use-app-settings'
 import { TimeChoice, formatSeconds } from '#/components/time-choice'
 import { useRecorder } from '#/hooks/use-recorder'
-import { IELTS_PART1, IELTS_PART3 } from '#/lib/conversation'
+import { IELTS_PART1, IELTS_PART3, parsePart1Questions } from '#/lib/conversation'
 import type { TalkLevel } from '#/lib/conversation'
 import { useStopSpeechOnLeave } from '#/hooks/use-stop-speech'
 import { speak, speakLong } from '#/lib/speech'
@@ -73,13 +73,37 @@ function useExam() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: (opts: { part: typeof IELTS_PART1 | typeof IELTS_PART3; target: SpeakingTarget; part2Title?: string }) =>
-      startConversation({ data: { scenario: opts.part, level: EXAM_LEVEL[opts.target], custom: opts.part2Title } }),
+    /** custom: đề Part 2 (với Part 3) hoặc danh sách câu hỏi tự nhập (với Part 1) */
+    mutationFn: (opts: { part: typeof IELTS_PART1 | typeof IELTS_PART3; target: SpeakingTarget; custom?: string }) =>
+      startConversation({ data: { scenario: opts.part, level: EXAM_LEVEL[opts.target], custom: opts.custom } }),
     onSuccess: ({ id }) => {
       void queryClient.invalidateQueries({ queryKey: conversationsQuery().queryKey })
       void navigate({ to: '/talk', search: { id } })
     },
   })
+}
+
+const PART1_KEY = 'speaking-part1-questions'
+
+/** bộ câu hỏi Part 1 tự nhập lần trước, nhớ trong trình duyệt */
+function usePart1Questions() {
+  const [text, setText] = useState('')
+  useEffect(() => {
+    try {
+      setText(localStorage.getItem(PART1_KEY) ?? '')
+    } catch {
+      /* private mode */
+    }
+  }, [])
+  const change = (v: string) => {
+    setText(v)
+    try {
+      localStorage.setItem(PART1_KEY, v)
+    } catch {
+      /* private mode */
+    }
+  }
+  return [text, change] as const
 }
 
 const mmss = (sec: number) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`
@@ -113,6 +137,8 @@ function Picker({ onPick: pick }: { onPick: (t: Topic & { target: SpeakingTarget
     onSuccess: () => queryClient.invalidateQueries({ queryKey: speakingAttemptsQuery().queryKey }),
   })
   const exam = useExam()
+  const [part1Text, setPart1Text] = usePart1Questions()
+  const part1Count = parsePart1Questions(part1Text).length
   const custom = parseCueCard(pasted)
   const topics = group ? SPEAKING_TOPICS.filter((t) => t.group === group) : SPEAKING_TOPICS
 
@@ -151,15 +177,37 @@ function Picker({ onPick: pick }: { onPick: (t: Topic & { target: SpeakingTarget
 
       <SpeakTimes />
 
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-5">
-        <div>
-          <h2 className="font-semibold">Part 1 · Hỏi đáp với giám khảo</h2>
-          <p className="text-sm text-muted-foreground">AI hỏi về bản thân, nơi ở, sở thích như phòng thi; kết thúc để xem band và câu nên sửa.</p>
-          {exam.error && <p className="mt-1 text-sm text-destructive">{exam.error.message}</p>}
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Part 1 · Hỏi đáp với giám khảo</h2>
+            <p className="text-sm text-muted-foreground">
+              AI hỏi về bản thân, nơi ở, sở thích như phòng thi; kết thúc để xem band và câu nên sửa.
+            </p>
+          </div>
+          <Button
+            variant="outline"
+            disabled={exam.isPending}
+            onClick={() => exam.mutate({ part: IELTS_PART1, target, custom: part1Count ? part1Text : undefined })}
+          >
+            {exam.isPending ? <Loader2 className="animate-spin" /> : <MessagesSquare />}
+            {part1Count ? `Hỏi ${part1Count} câu của bạn` : 'Bắt đầu Part 1'}
+          </Button>
         </div>
-        <Button variant="outline" disabled={exam.isPending} onClick={() => exam.mutate({ part: IELTS_PART1, target })}>
-          {exam.isPending ? <Loader2 className="animate-spin" /> : <MessagesSquare />} Bắt đầu Part 1
-        </Button>
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">Tự nhập câu hỏi để giám khảo hỏi (tuỳ chọn)</summary>
+          <Textarea
+            className="mt-2"
+            value={part1Text}
+            onChange={(e) => setPart1Text(e.target.value)}
+            rows={6}
+            placeholder={'Mỗi dòng một câu; dòng không phải câu hỏi được coi là tên chủ đề.\nWork or studies\nDo you work or are you a student?\nWhat do you like about your job?\nHometown\nWhere is your hometown?'}
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Để trống thì AI tự chọn câu hỏi. Giám khảo hỏi tên trước rồi hỏi lần lượt các câu bạn nhập.
+          </p>
+        </details>
+        {exam.error && <p className="text-sm text-destructive">{exam.error.message}</p>}
       </section>
 
       <section className="flex flex-col gap-3 rounded-xl border bg-card p-5">
@@ -418,7 +466,7 @@ function Result({ id, onRetry }: { id: number; onRetry: (t: Topic & { target: Sp
         <Button variant="outline" onClick={() => onRetry({ id: data.topicId, title: data.title, bullets: data.bullets, target })}>
           <RotateCcw /> Nói lại đề này
         </Button>
-        <Button disabled={exam.isPending} onClick={() => exam.mutate({ part: IELTS_PART3, target, part2Title: data.title })}>
+        <Button disabled={exam.isPending} onClick={() => exam.mutate({ part: IELTS_PART3, target, custom: data.title })}>
           {exam.isPending ? <Loader2 className="animate-spin" /> : <MessagesSquare />} Tiếp Part 3
         </Button>
       </header>
