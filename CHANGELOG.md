@@ -2,6 +2,21 @@
 
 Những gì mới trong từng phiên bản của Shadowing. Mỗi bản phát hành trên GitHub hiện đúng phần của phiên bản đó.
 
+## 0.0.60 — 2026-12-18
+
+### Mới
+
+- **Cấu hình AI nghe audio riêng**: trang Cài đặt chia thành "AI cho tác vụ chữ" và "Nghe giọng nói". Có thể dùng một model chỉ đọc chữ (như DeepSeek) cho chấm bài, soạn đề, lộ trình, và một model nghe được audio (như Gemini) cho chép lời và chấm phát âm.
+- **Nút điền nhanh DeepSeek** cho mô hình chính.
+
+### Thay đổi
+
+- Bỏ tuỳ chọn "Mức suy nghĩ": app luôn yêu cầu model không suy nghĩ (hoặc mức thấp nhất model hỗ trợ) để trả lời nhanh.
+
+### Sửa lỗi
+
+- Dùng DeepSeek không còn bị lỗi ở Speaking, Nói với AI, Phản xạ và chấm phát âm: app không gửi audio cho model chỉ đọc chữ nữa mà tự nhận dạng bằng Whisper trên máy.
+
 ## 0.0.59 — 2026-12-18
 
 ### Mới
