@@ -2,6 +2,21 @@
 
 Những gì mới trong từng phiên bản của Shadowing. Mỗi bản phát hành trên GitHub hiện đúng phần của phiên bản đó.
 
+## 0.0.59 — 2026-12-18
+
+### Mới
+
+- **Mục IELTS**: một mục menu gom mọi thứ luyện thi IELTS Academic, gồm các tab Tổng quan, Listening, Reading, Writing, Speaking và Từ vựng.
+- **Lộ trình từng ngày**: tab Tổng quan tạo lộ trình 6.5 từ B1 (6 tháng, 90 phút/ngày) và hiện "Hôm nay học gì" với từng việc, số phút và nút mở đúng bài. Học hết tuần thì app tự lập việc cho tuần sau.
+- **Writing Task 1 & 2**: Task 1 có AI soạn đề kèm biểu đồ (cột, đường, tròn, bảng, quy trình); Task 2 có 36 đề theo 5 dạng. Có đếm từ, bấm giờ, nháp tự lưu. AI chấm band theo 4 tiêu chí, chỉ câu sai, gợi ý từ vựng và viết bài mẫu.
+- **Đề thi thật**: đề dự đoán Speaking theo quý (Part 1, Part 2 kèm câu Part 3) và đề Writing thí sinh báo lại sau các buổi thi gần đây ở Việt Nam.
+- **Thêm đề Cambridge 10–13 và 19–21**: Reading tăng từ 60 lên 132 bài, Listening có 48 đề, đều kèm đáp án gốc. Đề Listening chưa có lời thoại thì tạo được bằng Whisper.
+- **Từ vựng theo chủ đề thi**: 17 bộ thẻ (education, environment…, mô tả xu hướng Task 1, từ nối học thuật), ôn bằng lặp lại ngắt quãng.
+
+### Thay đổi
+
+- Trang "Nói theo đề" chuyển vào IELTS Speaking; link `/speaking` cũ tự chuyển sang trang mới.
+
 ## 0.0.58 — 2026-12-17
 
 ### Mới
