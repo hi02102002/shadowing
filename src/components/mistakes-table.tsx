@@ -58,6 +58,7 @@ const SOURCE_LABEL: Record<string, string | undefined> = {
   reading: 'Đọc hiểu',
   listening: 'Luyện nghe',
   reflex: 'Phản xạ',
+  writing: 'Writing',
 }
 
 const helper = createColumnHelper<typeof features, MistakeRow>()

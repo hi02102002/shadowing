@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnkiBuilderRouteImport } from './routes/anki-builder'
 import { Route as ExploreRouteImport } from './routes/explore'
+import { Route as IeltsRouteRouteImport } from './routes/ielts/route'
 import { Route as ListeningRouteImport } from './routes/listening'
 import { Route as PronounceRouteImport } from './routes/pronounce'
 import { Route as ReadingRouteImport } from './routes/reading'
@@ -32,6 +33,12 @@ import { Route as FlashcardsIndexRouteImport } from './routes/flashcards/index'
 import { Route as FlashcardsStudyRouteImport } from './routes/flashcards/study'
 import { Route as GrammarIndexRouteImport } from './routes/grammar/index'
 import { Route as GrammarUnitIdRouteImport } from './routes/grammar/$unitId'
+import { Route as IeltsIndexRouteImport } from './routes/ielts/index'
+import { Route as IeltsListeningRouteImport } from './routes/ielts/listening'
+import { Route as IeltsReadingRouteImport } from './routes/ielts/reading'
+import { Route as IeltsSpeakingRouteImport } from './routes/ielts/speaking'
+import { Route as IeltsVocabRouteImport } from './routes/ielts/vocab'
+import { Route as IeltsWritingRouteImport } from './routes/ielts/writing'
 import { Route as IpaIndexRouteImport } from './routes/ipa/index'
 import { Route as IpaSoundIdRouteImport } from './routes/ipa/$soundId'
 import { Route as IpaShadowingRouteImport } from './routes/ipa/shadowing'
@@ -56,6 +63,11 @@ const AnkiBuilderRoute = AnkiBuilderRouteImport.update({
 const ExploreRoute = ExploreRouteImport.update({
   id: '/explore',
   path: '/explore',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IeltsRouteRoute = IeltsRouteRouteImport.update({
+  id: '/ielts',
+  path: '/ielts',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ListeningRoute = ListeningRouteImport.update({
@@ -158,6 +170,36 @@ const GrammarUnitIdRoute = GrammarUnitIdRouteImport.update({
   path: '/grammar/$unitId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const IeltsIndexRoute = IeltsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => IeltsRouteRoute,
+} as any)
+const IeltsListeningRoute = IeltsListeningRouteImport.update({
+  id: '/listening',
+  path: '/listening',
+  getParentRoute: () => IeltsRouteRoute,
+} as any)
+const IeltsReadingRoute = IeltsReadingRouteImport.update({
+  id: '/reading',
+  path: '/reading',
+  getParentRoute: () => IeltsRouteRoute,
+} as any)
+const IeltsSpeakingRoute = IeltsSpeakingRouteImport.update({
+  id: '/speaking',
+  path: '/speaking',
+  getParentRoute: () => IeltsRouteRoute,
+} as any)
+const IeltsVocabRoute = IeltsVocabRouteImport.update({
+  id: '/vocab',
+  path: '/vocab',
+  getParentRoute: () => IeltsRouteRoute,
+} as any)
+const IeltsWritingRoute = IeltsWritingRouteImport.update({
+  id: '/writing',
+  path: '/writing',
+  getParentRoute: () => IeltsRouteRoute,
+} as any)
 const IpaIndexRoute = IpaIndexRouteImport.update({
   id: '/ipa/',
   path: '/ipa/',
@@ -211,6 +253,7 @@ const VideosVideoIdVocabRoute = VideosVideoIdVocabRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ielts': typeof IeltsRouteRouteWithChildren
   '/anki-builder': typeof AnkiBuilderRoute
   '/explore': typeof ExploreRoute
   '/listening': typeof ListeningRoute
@@ -230,12 +273,18 @@ export interface FileRoutesByFullPath {
   '/chunks/sources': typeof ChunksSourcesRoute
   '/flashcards/study': typeof FlashcardsStudyRoute
   '/grammar/$unitId': typeof GrammarUnitIdRoute
+  '/ielts/listening': typeof IeltsListeningRoute
+  '/ielts/reading': typeof IeltsReadingRoute
+  '/ielts/speaking': typeof IeltsSpeakingRoute
+  '/ielts/vocab': typeof IeltsVocabRoute
+  '/ielts/writing': typeof IeltsWritingRoute
   '/ipa/$soundId': typeof IpaSoundIdRoute
   '/ipa/shadowing': typeof IpaShadowingRoute
   '/videos/$videoId': typeof VideosVideoIdRouteWithChildren
   '/chunks/': typeof ChunksIndexRoute
   '/flashcards/': typeof FlashcardsIndexRoute
   '/grammar/': typeof GrammarIndexRoute
+  '/ielts/': typeof IeltsIndexRoute
   '/ipa/': typeof IpaIndexRoute
   '/videos/$videoId/chunks': typeof VideosVideoIdChunksRoute
   '/videos/$videoId/dictation': typeof VideosVideoIdDictationRoute
@@ -265,11 +314,17 @@ export interface FileRoutesByTo {
   '/chunks/sources': typeof ChunksSourcesRoute
   '/flashcards/study': typeof FlashcardsStudyRoute
   '/grammar/$unitId': typeof GrammarUnitIdRoute
+  '/ielts/listening': typeof IeltsListeningRoute
+  '/ielts/reading': typeof IeltsReadingRoute
+  '/ielts/speaking': typeof IeltsSpeakingRoute
+  '/ielts/vocab': typeof IeltsVocabRoute
+  '/ielts/writing': typeof IeltsWritingRoute
   '/ipa/$soundId': typeof IpaSoundIdRoute
   '/ipa/shadowing': typeof IpaShadowingRoute
   '/chunks': typeof ChunksIndexRoute
   '/flashcards': typeof FlashcardsIndexRoute
   '/grammar': typeof GrammarIndexRoute
+  '/ielts': typeof IeltsIndexRoute
   '/ipa': typeof IpaIndexRoute
   '/videos/$videoId/chunks': typeof VideosVideoIdChunksRoute
   '/videos/$videoId/dictation': typeof VideosVideoIdDictationRoute
@@ -281,6 +336,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ielts': typeof IeltsRouteRouteWithChildren
   '/anki-builder': typeof AnkiBuilderRoute
   '/explore': typeof ExploreRoute
   '/listening': typeof ListeningRoute
@@ -300,12 +356,18 @@ export interface FileRoutesById {
   '/chunks/sources': typeof ChunksSourcesRoute
   '/flashcards/study': typeof FlashcardsStudyRoute
   '/grammar/$unitId': typeof GrammarUnitIdRoute
+  '/ielts/listening': typeof IeltsListeningRoute
+  '/ielts/reading': typeof IeltsReadingRoute
+  '/ielts/speaking': typeof IeltsSpeakingRoute
+  '/ielts/vocab': typeof IeltsVocabRoute
+  '/ielts/writing': typeof IeltsWritingRoute
   '/ipa/$soundId': typeof IpaSoundIdRoute
   '/ipa/shadowing': typeof IpaShadowingRoute
   '/videos/$videoId': typeof VideosVideoIdRouteWithChildren
   '/chunks/': typeof ChunksIndexRoute
   '/flashcards/': typeof FlashcardsIndexRoute
   '/grammar/': typeof GrammarIndexRoute
+  '/ielts/': typeof IeltsIndexRoute
   '/ipa/': typeof IpaIndexRoute
   '/videos/$videoId/chunks': typeof VideosVideoIdChunksRoute
   '/videos/$videoId/dictation': typeof VideosVideoIdDictationRoute
@@ -318,6 +380,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ielts'
     | '/anki-builder'
     | '/explore'
     | '/listening'
@@ -337,12 +400,18 @@ export interface FileRouteTypes {
     | '/chunks/sources'
     | '/flashcards/study'
     | '/grammar/$unitId'
+    | '/ielts/listening'
+    | '/ielts/reading'
+    | '/ielts/speaking'
+    | '/ielts/vocab'
+    | '/ielts/writing'
     | '/ipa/$soundId'
     | '/ipa/shadowing'
     | '/videos/$videoId'
     | '/chunks/'
     | '/flashcards/'
     | '/grammar/'
+    | '/ielts/'
     | '/ipa/'
     | '/videos/$videoId/chunks'
     | '/videos/$videoId/dictation'
@@ -372,11 +441,17 @@ export interface FileRouteTypes {
     | '/chunks/sources'
     | '/flashcards/study'
     | '/grammar/$unitId'
+    | '/ielts/listening'
+    | '/ielts/reading'
+    | '/ielts/speaking'
+    | '/ielts/vocab'
+    | '/ielts/writing'
     | '/ipa/$soundId'
     | '/ipa/shadowing'
     | '/chunks'
     | '/flashcards'
     | '/grammar'
+    | '/ielts'
     | '/ipa'
     | '/videos/$videoId/chunks'
     | '/videos/$videoId/dictation'
@@ -387,6 +462,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/ielts'
     | '/anki-builder'
     | '/explore'
     | '/listening'
@@ -406,12 +482,18 @@ export interface FileRouteTypes {
     | '/chunks/sources'
     | '/flashcards/study'
     | '/grammar/$unitId'
+    | '/ielts/listening'
+    | '/ielts/reading'
+    | '/ielts/speaking'
+    | '/ielts/vocab'
+    | '/ielts/writing'
     | '/ipa/$soundId'
     | '/ipa/shadowing'
     | '/videos/$videoId'
     | '/chunks/'
     | '/flashcards/'
     | '/grammar/'
+    | '/ielts/'
     | '/ipa/'
     | '/videos/$videoId/chunks'
     | '/videos/$videoId/dictation'
@@ -423,6 +505,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  IeltsRouteRoute: typeof IeltsRouteRouteWithChildren
   AnkiBuilderRoute: typeof AnkiBuilderRoute
   ExploreRoute: typeof ExploreRoute
   ListeningRoute: typeof ListeningRoute
@@ -472,6 +555,13 @@ declare module '@tanstack/react-router' {
       path: '/explore'
       fullPath: '/explore'
       preLoaderRoute: typeof ExploreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ielts': {
+      id: '/ielts'
+      path: '/ielts'
+      fullPath: '/ielts'
+      preLoaderRoute: typeof IeltsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/listening': {
@@ -614,6 +704,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GrammarUnitIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/ielts/': {
+      id: '/ielts/'
+      path: '/'
+      fullPath: '/ielts/'
+      preLoaderRoute: typeof IeltsIndexRouteImport
+      parentRoute: typeof IeltsRouteRoute
+    }
+    '/ielts/listening': {
+      id: '/ielts/listening'
+      path: '/listening'
+      fullPath: '/ielts/listening'
+      preLoaderRoute: typeof IeltsListeningRouteImport
+      parentRoute: typeof IeltsRouteRoute
+    }
+    '/ielts/reading': {
+      id: '/ielts/reading'
+      path: '/reading'
+      fullPath: '/ielts/reading'
+      preLoaderRoute: typeof IeltsReadingRouteImport
+      parentRoute: typeof IeltsRouteRoute
+    }
+    '/ielts/speaking': {
+      id: '/ielts/speaking'
+      path: '/speaking'
+      fullPath: '/ielts/speaking'
+      preLoaderRoute: typeof IeltsSpeakingRouteImport
+      parentRoute: typeof IeltsRouteRoute
+    }
+    '/ielts/vocab': {
+      id: '/ielts/vocab'
+      path: '/vocab'
+      fullPath: '/ielts/vocab'
+      preLoaderRoute: typeof IeltsVocabRouteImport
+      parentRoute: typeof IeltsRouteRoute
+    }
+    '/ielts/writing': {
+      id: '/ielts/writing'
+      path: '/writing'
+      fullPath: '/ielts/writing'
+      preLoaderRoute: typeof IeltsWritingRouteImport
+      parentRoute: typeof IeltsRouteRoute
+    }
     '/ipa/': {
       id: '/ipa/'
       path: '/ipa'
@@ -687,6 +819,28 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface IeltsRouteRouteChildren {
+  IeltsListeningRoute: typeof IeltsListeningRoute
+  IeltsReadingRoute: typeof IeltsReadingRoute
+  IeltsSpeakingRoute: typeof IeltsSpeakingRoute
+  IeltsVocabRoute: typeof IeltsVocabRoute
+  IeltsWritingRoute: typeof IeltsWritingRoute
+  IeltsIndexRoute: typeof IeltsIndexRoute
+}
+
+const IeltsRouteRouteChildren: IeltsRouteRouteChildren = {
+  IeltsListeningRoute: IeltsListeningRoute,
+  IeltsReadingRoute: IeltsReadingRoute,
+  IeltsSpeakingRoute: IeltsSpeakingRoute,
+  IeltsVocabRoute: IeltsVocabRoute,
+  IeltsWritingRoute: IeltsWritingRoute,
+  IeltsIndexRoute: IeltsIndexRoute,
+}
+
+const IeltsRouteRouteWithChildren = IeltsRouteRoute._addFileChildren(
+  IeltsRouteRouteChildren,
+)
+
 interface VideosVideoIdRouteChildren {
   VideosVideoIdChunksRoute: typeof VideosVideoIdChunksRoute
   VideosVideoIdDictationRoute: typeof VideosVideoIdDictationRoute
@@ -711,6 +865,7 @@ const VideosVideoIdRouteWithChildren = VideosVideoIdRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  IeltsRouteRoute: IeltsRouteRouteWithChildren,
   AnkiBuilderRoute: AnkiBuilderRoute,
   ExploreRoute: ExploreRoute,
   ListeningRoute: ListeningRoute,

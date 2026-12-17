@@ -41,6 +41,7 @@ export const activityStats = createServerFn({ method: 'GET' }).handler(
         reading: 0,
         listening: 0,
         reflex: 0,
+        writing: 0,
       }
       days.push({
         day: d,

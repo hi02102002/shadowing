@@ -15,6 +15,7 @@ const KINDS = [
   { key: 'reading', label: 'Đọc hiểu' },
   { key: 'listening', label: 'Luyện nghe' },
   { key: 'reflex', label: 'Phản xạ' },
+  { key: 'writing', label: 'Writing' },
 ] as const
 
 const WEEKDAYS = ['T2', '', 'T4', '', 'T6', '', '']

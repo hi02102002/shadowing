@@ -534,12 +534,12 @@ function ListeningExercise({ id }: { id: number }) {
               {(submit.error || restore.error || generate.error)?.message}
             </p>
           )}
-          {data.source === 'tactics' &&
+          {(data.source === 'tactics' || data.source === 'cambridge-listening') &&
             data.sections.some((section) => !section.transcript?.length) && (
               <div className="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">
                 <p>
-                  Tactics chưa có lời thoại sẵn. Có thể tạo bằng Whisper đã cấu
-                  hình trong Cài đặt.
+                  Bài nghe này chưa có lời thoại sẵn. Có thể tạo bằng Whisper
+                  đã cấu hình trong Cài đặt.
                 </p>
                 <Button
                   className="mt-3"

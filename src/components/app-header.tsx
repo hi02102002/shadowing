@@ -10,6 +10,7 @@ import {
   Clapperboard,
   Compass,
   Flame,
+  GraduationCap,
   Headphones,
   Layers,
   Library,
@@ -30,6 +31,7 @@ import { cn } from '#/lib/utils'
 
 const NAV = [
   { to: '/', label: 'Thư viện', icon: Library },
+  { to: '/ielts', label: 'IELTS', icon: GraduationCap },
   { to: '/roadmap', label: 'Lộ trình', icon: Map },
   { to: '/explore', label: 'Khám phá', icon: Compass },
   { to: '/talk', label: 'Nói với AI', icon: MessagesSquare },

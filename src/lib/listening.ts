@@ -21,7 +21,7 @@ export const LISTENING_SOURCE_INFO: Record<
 > = {
   'cambridge-listening': {
     label: 'Cambridge IELTS',
-    detail: 'Đề IELTS Listening, 4 section và đáp án gốc',
+    detail: 'Đề IELTS Listening Cambridge 10–21, 4 section và đáp án gốc',
     home: 'https://www.essentialenglish.review/',
     originalQuestions: true,
   },

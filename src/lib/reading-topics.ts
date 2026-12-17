@@ -82,8 +82,8 @@ export const READING_SOURCE_INFO: Record<ReadingSource, { label: string; detail:
     home: 'https://www.essentialenglish.review/category/reading/',
   },
   'cambridge-ielts': {
-    label: 'Cambridge IELTS 14–18',
-    detail: 'Đề thật IELTS Academic Reading (20 đề, 60 bài) trên essentialenglish.review, câu hỏi và đáp án gốc',
+    label: 'Cambridge IELTS 10–21',
+    detail: 'Đề thật IELTS Academic Reading Cambridge 10–21 (essentialenglish.review và ieltstrainingonline.com), câu hỏi và đáp án gốc',
     home: 'https://www.essentialenglish.review/category/ielts/',
   },
   'breaking-news': {

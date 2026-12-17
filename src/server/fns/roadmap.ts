@@ -3,15 +3,7 @@ import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'
 
 import { db } from '#/db/index.ts'
-import {
-  cards,
-  decks,
-  grammarAnswers,
-  mistakes,
-  roadmapTasks,
-  roadmaps,
-  videos,
-} from '#/db/schema.ts'
+import { cards, grammarAnswers, mistakes, roadmapTasks, roadmaps, videos } from '#/db/schema.ts'
 import type {
   RoadmapPhase,
   RoadmapResourceMeta,
@@ -32,20 +24,13 @@ import {
 } from '#/lib/roadmap.ts'
 import type { RoadmapActivityType } from '#/lib/roadmap.ts'
 import { SPEAKING_TOPICS } from '#/lib/speaking-topics.ts'
+import { TASK1_KIND_LABEL, TASK2_TOPICS } from '#/lib/writing-topics.ts'
 import { isLocalKey, vimeoIdFromKey } from '#/lib/video-source.ts'
 import { youtubeThumbnail } from '#/lib/youtube-id.ts'
-import {
-  ROADMAP_SYSTEM,
-  RoadmapOverviewSchema,
-  TOPIC_VOCAB_SYSTEM,
-  TopicVocabSchema,
-  topicVocabPrompt,
-  RoadmapWeekDaysSchema,
-  roadmapOverviewPrompt,
-  roadmapWeekDaysPrompt,
-} from '../ai/prompts.ts'
+import { ROADMAP_SYSTEM, RoadmapOverviewSchema, RoadmapWeekDaysSchema, roadmapOverviewPrompt, roadmapWeekDaysPrompt } from '../ai/prompts.ts'
 import type { RoadmapWeekDaysOutput } from '../ai/prompts.ts'
 import { structured } from '../ai/provider.ts'
+import { ensureTopicDeck } from '../topic-deck.ts'
 import {
   ELLLO_VIEWS_LEVELS,
   fetchEllloBook,
@@ -997,6 +982,37 @@ async function resolveTaskResource(opts: {
         itemTitle: `Bộ thẻ từ vựng: ${opts.topic || opts.searchQuery || opts.taskTitle || ''}`.trim(),
       }
 
+    case 'writing': {
+      // unitId: "task1:<dạng hình>" (AI sinh số liệu khi mở) hoặc id đề Task 2 có sẵn
+      const text = `${opts.taskTitle ?? ''} ${query}`
+      if (/task\s*1|chart|graph|table|process|diagram|biểu đồ|bảng|quy trình/i.test(text)) {
+        const kind = /line/i.test(text)
+          ? 'line'
+          : /pie/i.test(text)
+            ? 'pie'
+            : /table|bảng/i.test(text)
+              ? 'table'
+              : /process|diagram|quy trình/i.test(text)
+                ? 'process'
+                : 'bar'
+        return { kind: 'writing', unitId: `task1:${kind}`, itemTitle: `Task 1 · ${TASK1_KIND_LABEL[kind]}` }
+      }
+      const used = new Set([...opts.usedUrls].filter((u) => u.startsWith('writing:')).map((u) => u.slice(8)))
+      const score = makeScorer(query)
+      let best = TASK2_TOPICS[0]
+      let bestScore = -1
+      for (const t of TASK2_TOPICS) {
+        // đề đã dùng ở việc khác của lộ trình thì xếp sau để không viết lại cùng một đề
+        const sc = score(`${t.topic} ${t.type} ${t.prompt}`) - (used.has(t.id) ? 100 : 0)
+        if (sc > bestScore) {
+          bestScore = sc
+          best = t
+        }
+      }
+      opts.usedUrls.add(`writing:${best.id}`)
+      return { kind: 'writing', unitId: best.id, itemTitle: best.prompt }
+    }
+
     default:
       return null
   }
@@ -1090,6 +1106,9 @@ async function populateWeekTasksInner(opts: {
     if (t.resource?.url) usedUrls.add(t.resource.url)
     if (t.resource?.kind === 'grammar' && t.resource.unitId)
       usedGrammarUnits.add(t.resource.unitId)
+    // đề Writing Task 2 đã giao ở tuần khác
+    if (t.resource?.kind === 'writing' && t.resource.unitId)
+      usedUrls.add(`writing:${t.resource.unitId}`)
   }
 
   // Bài ngữ pháp người dùng đã làm đúng nhiều thì không đề xuất lại
@@ -1596,47 +1615,19 @@ export const openTaskDeck = createServerFn({ method: 'POST' })
     const ref = `roadmap:${topic.toLowerCase().replace(/\s+/g, '-').slice(0, 80)}:${level}`
 
     // cùng chủ đề + cấp độ ở tuần khác thì dùng lại bộ đã có
-    const reuse = db.select({ id: decks.id }).from(decks).where(eq(decks.ref, ref)).get()
-    let deckId = reuse?.id
-    if (!deckId || !exists(deckId)) {
-      const roadmap = db
-        .select({ goal: roadmaps.goal })
-        .from(roadmaps)
-        .where(eq(roadmaps.id, task.roadmapId))
-        .get()
-      const out = await structured({
-        feature: 'roadmap',
-        system: TOPIC_VOCAB_SYSTEM,
-        prompt: topicVocabPrompt({ topic, level, goal: roadmap?.goal }),
-        schema: TopicVocabSchema,
-      })
-      deckId = db.transaction((tx) => {
-        const id =
-          reuse?.id ??
-          tx
-            .insert(decks)
-            .values({ name: `Lộ trình · ${topic} (${level})`, source: 'custom', ref })
-            .returning({ id: decks.id })
-            .get().id
-        const seen = new Set<string>()
-        const rows = out.words
-          .filter((w) => {
-            const k = w.word.trim().toLowerCase()
-            if (!k || seen.has(k)) return false
-            seen.add(k)
-            return true
-          })
-          .map((w) => ({
-            deckId: id,
-            front: w.word.trim(),
-            back: w.meaningVi.trim(),
-            ipa: w.ipa.replace(/^\/|\/$/g, '').trim() || null,
-            example: `${w.exampleEn.trim()}\n${w.exampleVi.trim()}`,
-          }))
-        if (rows.length) tx.insert(cards).values(rows).run()
-        return id
-      })
-    }
+    const roadmap = db
+      .select({ goal: roadmaps.goal })
+      .from(roadmaps)
+      .where(eq(roadmaps.id, task.roadmapId))
+      .get()
+    const deckId = await ensureTopicDeck({
+      ref,
+      name: `Lộ trình · ${topic} (${level})`,
+      topic,
+      level,
+      goal: roadmap?.goal,
+      feature: 'roadmap',
+    })
 
     db.update(roadmapTasks)
       .set({

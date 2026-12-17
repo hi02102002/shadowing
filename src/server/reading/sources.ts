@@ -1,6 +1,8 @@
 /** Thư viện bài đọc chia cấp độ từ các nguồn ngoài: mục lục (cache 6 giờ) và tải một bài */
 import type { ReadingQuestion } from '#/db/schema.ts'
 import type { LibrarySource, ReadingLevel } from '#/lib/reading-topics.ts'
+import { ITO_BASE } from '../ielts-bank/ito.ts'
+import { itoReading, itoTests } from '../ielts-bank/ito-fetch.ts'
 import { BNE_BASE, bneCatalog, parseBneArticle } from './breaking-news.ts'
 import {
   IELTS_BASE,
@@ -80,12 +82,34 @@ const ieltsData = (book: number) =>
   loadEssentialApp(`ielts-academic-${book}`) as Promise<IeltsData>
 
 const LOADERS: Record<LibrarySource, () => Promise<LibraryItem[]>> = {
-  'cambridge-ielts': async () =>
-    (
-      await Promise.all(
+  // Cambridge 14–18 từ essentialenglish.review, các sách còn lại (10–13, 19–21) từ ieltstrainingonline.com
+  'cambridge-ielts': async () => {
+    const [ee, ito] = await Promise.all([
+      Promise.all(
         IELTS_BOOKS.map(async (b) => ieltsCatalog(b, await ieltsData(b))),
-      )
-    ).flat(),
+      ),
+      itoTests().catch(() => []),
+    ])
+    const order = (label: string) =>
+      [...label.matchAll(/\d+/g)].map((m) => Number(m[0]))
+    return [
+      ...ito
+        .filter((t) => t.kind === 'reading')
+        .flatMap((t) =>
+          [1, 2, 3].map((p) => ({
+            source: 'cambridge-ielts' as const,
+            url: `${t.url}#p${p}`,
+            title: `Cambridge ${t.book} · Test ${t.test} · Passage ${p}`,
+            levels: ['B2' as const, 'C1' as const],
+            levelLabel: `Cambridge ${t.book} · Test ${t.test} · Passage ${p}`,
+          })),
+        ),
+      ...ee.flat(),
+    ].sort((a, b) => {
+      const [x, y] = [order(a.levelLabel), order(b.levelLabel)]
+      return x[0] - y[0] || x[1] - y[1] || x[2] - y[2]
+    })
+  },
   essential: async () =>
     (
       await Promise.all(
@@ -131,6 +155,19 @@ export async function fetchLibraryArticle(
   source: LibrarySource,
   url: string,
 ): Promise<LibraryArticle> {
+  if (source === 'cambridge-ielts' && url.startsWith(ITO_BASE)) {
+    const m = /#p(\d)$/.exec(url)
+    const p = m
+      ? (await itoReading(url.slice(0, m.index)))[Number(m[1]) - 1]
+      : undefined
+    if (!p?.paragraphs.length)
+      throw new Error('Không tìm thấy bài đọc trong đề IELTS')
+    return {
+      title: p.title,
+      paragraphs: p.paragraphs,
+      questions: p.questions.length >= 3 ? p.questions : undefined,
+    }
+  }
   if (!url.startsWith(BASES[source]))
     throw new Error('Link bài đọc không thuộc nguồn này')
   if (source === 'cambridge-ielts') {

@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 
-/** chuyển giữa hai kiểu luyện nói với AI: nhập vai (/talk) và nói theo đề (/speaking) */
+/** chuyển giữa hai kiểu luyện nói với AI: nhập vai (/talk) và nói theo đề (/ielts/speaking) */
 export function SpeakTabs() {
   const tab = 'rounded-md px-3 py-1.5 text-sm text-muted-foreground no-underline transition-colors hover:text-foreground'
   return (
@@ -8,7 +8,7 @@ export function SpeakTabs() {
       <Link to="/talk" search={{}} className={tab} activeProps={{ className: 'bg-background text-foreground shadow-sm' }}>
         Nhập vai
       </Link>
-      <Link to="/speaking" search={{}} className={tab} activeProps={{ className: 'bg-background text-foreground shadow-sm' }}>
+      <Link to="/ielts/speaking" search={{}} className={tab} activeProps={{ className: 'bg-background text-foreground shadow-sm' }}>
         Nói theo đề
       </Link>
     </nav>

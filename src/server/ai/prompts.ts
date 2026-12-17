@@ -11,7 +11,7 @@ import type { SpeakingTarget } from '#/lib/speaking-topics.ts'
 import type { Accent } from '#/lib/speech.ts'
 import type { ListeningLevel } from '#/lib/listening.ts'
 import type { ReflexLevel, ReflexMode } from '#/lib/reflex.ts'
-import { ROADMAP_ACTIVITY_TYPES } from '#/lib/roadmap.ts'
+import { ROADMAP_ACTIVITY_TYPES, isIeltsGoal } from '#/lib/roadmap.ts'
 import type { RoadmapActivityType } from '#/lib/roadmap.ts'
 
 export const MISTAKE_TYPES = [
@@ -727,6 +727,111 @@ ${opts.transcript}
 """`
 }
 
+export const WritingFeedbackSchema = z.object({
+  overall: band(),
+  criteria: z
+    .array(
+      z.object({
+        name: z.string(),
+        band: band(),
+        comment: z.string().describe('nhận xét 1-2 câu bằng tiếng Việt, chỉ ra điểm cụ thể trong bài'),
+      }),
+    )
+    .describe(
+      'đúng 4 tiêu chí theo thứ tự: "Task Achievement" (Task 1) hoặc "Task Response" (Task 2), "Coherence & Cohesion", "Lexical Resource", "Grammatical Range & Accuracy"',
+    ),
+  summary: z
+    .string()
+    .describe('nhận xét tổng quan 2-3 câu bằng tiếng Việt: điểm tốt và 2-3 việc cụ thể cần làm để lên band'),
+  corrections: z
+    .array(
+      z.object({
+        said: z.string().describe('nguyên văn phần người học viết sai hoặc chưa tự nhiên'),
+        better: z.string().describe('cách viết đúng, tự nhiên, văn phong học thuật'),
+        type: z.enum(CONVERSATION_MISTAKE_TYPES),
+        explanation: z.string().describe('giải thích ngắn bằng tiếng Việt'),
+      }),
+    )
+    .describe('tối đa 10 lỗi quan trọng nhất, theo thứ tự xuất hiện; rỗng nếu không có lỗi'),
+  vocabulary: z
+    .array(z.object({ en: z.string(), vi: z.string().describe('nghĩa tiếng Việt') }))
+    .describe('5-8 từ / collocation học thuật hợp với đề, thay cho từ người học dùng lặp hoặc quá đơn giản, vừa sức band mục tiêu'),
+  sample: z
+    .string()
+    .describe('bài mẫu đúng band mục tiêu bằng tiếng Anh, giữ ý tưởng của người học, đủ số từ tối thiểu, chia đoạn bằng dòng trống'),
+})
+
+export const writingFeedbackSystem = (task: '1' | '2') => `Bạn là giám khảo IELTS Writing (Academic) giàu kinh nghiệm, chấm bài ${task === '1' ? 'Task 1' : 'Task 2'} của người Việt.
+- Chấm theo band descriptors chính thức, khắt khe như giám khảo thật; không nâng điểm để khích lệ. Band tổng là trung bình 4 tiêu chí làm tròn tới 0.5.
+${
+  task === '1'
+    ? `- Task Achievement: có overview rõ ràng không (thiếu overview thì tiêu chí này khó quá band 5), chọn và so sánh số liệu nổi bật, số liệu đúng với đề, không nêu ý kiến cá nhân.
+- Dưới 150 từ thì trừ điểm Task Achievement.`
+    : `- Task Response: trả lời đủ mọi phần của đề, quan điểm rõ và nhất quán, ý được phát triển bằng giải thích và ví dụ; lạc đề hoặc thiếu một phần đề thì chấm thấp.
+- Dưới 250 từ thì trừ điểm Task Response.`
+}
+- Coherence & Cohesion: chia đoạn hợp lý, mỗi đoạn một ý chính, từ nối đa dạng và dùng đúng (không lạm dụng).
+- Band mục tiêu của người học KHÔNG ảnh hưởng điểm chấm; chỉ dùng để chọn độ khó cho bài mẫu, từ vựng gợi ý và lời khuyên.
+- Nhận xét, giải thích bằng tiếng Việt; ví dụ và cách viết đúng bằng tiếng Anh.`
+
+/** số liệu dạng chữ để AI chấm Task 1 đối chiếu với bài viết */
+function visualText(v: {
+  kind: string
+  title: string
+  unit: string
+  categories: string[]
+  series: Array<{ name: string; values: number[] }>
+}) {
+  if (v.kind === 'process') return `Quy trình "${v.title}":\n${v.categories.map((c, i) => `${i + 1}. ${c}`).join('\n')}`
+  const rows = v.series.map((s) => `${s.name}: ${s.values.map((n, i) => `${v.categories[i]} = ${n}`).join(', ')}`)
+  return `${v.kind} "${v.title}"${v.unit ? ` (đơn vị: ${v.unit})` : ''}\n${rows.join('\n')}`
+}
+
+export function writingFeedbackPrompt(opts: {
+  task: string
+  promptText: string
+  visual: Parameters<typeof visualText>[0] | null
+  essay: string
+  wordCount: number
+  durationSec: number
+  target: string
+}) {
+  return `Band mục tiêu: ${SPEAKING_TARGET_DESC[opts.target as SpeakingTarget]}
+Đề Task ${opts.task}: ${opts.promptText}
+${opts.visual ? `Số liệu của đề:\n${visualText(opts.visual)}\n` : ''}Số từ: ${opts.wordCount}; thời gian viết: ${Math.round(opts.durationSec / 60)} phút
+Bài viết của người học:
+"""
+${opts.essay}
+"""`
+}
+
+export const WritingTask1Schema = z.object({
+  prompt: z
+    .string()
+    .describe(
+      'đề bài bằng tiếng Anh theo đúng văn phong IELTS, vd. "The chart below shows ... Summarise the information by selecting and reporting the main features, and make comparisons where relevant."',
+    ),
+  visual: z.object({
+    kind: z.enum(['bar', 'line', 'pie', 'table', 'process']),
+    title: z.string().describe('tiêu đề ngắn của biểu đồ'),
+    unit: z.string().describe('đơn vị số liệu, vd. "%", "millions"; rỗng với process'),
+    categories: z
+      .array(z.string())
+      .describe('bar/line: 4-7 nhãn trục ngang (năm, nước…); pie: 4-6 phần; table: 4-6 hàng; process: 5-8 bước, mỗi bước một cụm ngắn'),
+    series: z
+      .array(z.object({ name: z.string(), values: z.array(z.number()) }))
+      .describe(
+        'bar/line: 2-4 series; pie: 1-2 series (mỗi series một biểu đồ tròn, tổng 100); table: 2-4 cột; mỗi values dài đúng bằng categories; process: mảng rỗng',
+      ),
+  }),
+})
+
+export function writingTask1Prompt(kind: string, topic: string) {
+  return `Soạn một đề IELTS Academic Writing Task 1 dạng "${kind}"${topic ? ` theo chủ đề / đề gốc sau (có thể ghi tiếng Việt; giữ đúng đối tượng, nơi chốn, mốc thời gian nếu có, đề bài viết lại bằng tiếng Anh): "${topic}"` : ''}.
+- Số liệu thực tế, hợp lý, có xu hướng và điểm nổi bật rõ để người học viết overview và so sánh; không cần là số liệu thật.
+- Số làm tròn gọn (số nguyên hoặc 1 chữ số thập phân).`
+}
+
 export const READING_SYSTEM = `Bạn là giáo viên tiếng Anh giàu kinh nghiệm, soạn bài đọc hiểu cho người Việt theo chuẩn CEFR và đúng dạng đề IELTS Reading, TOEIC Reading.
 - Bài đọc viết bằng tiếng Anh tự nhiên, chính xác về nội dung, có thông tin cụ thể (số liệu, ví dụ, ý kiến) để ra câu hỏi.
 - Giải thích đáp án bằng tiếng Việt, ngắn gọn, chỉ ra vì sao đúng và vì sao phương án dễ nhầm là sai.`
@@ -1192,6 +1297,7 @@ export const ROADMAP_SYSTEM = `Bạn là chuyên gia thiết kế lộ trình h�
 - chunks: Học các cụm từ cố định, phrasal verb, collocation, khung câu giao tiếp trong kho Chunks.
 - ipa: Luyện bảng âm IPA và bài học 4 trụ cột của Shadowing.
 - flashcards: Ôn tập bộ thẻ từ vựng theo lịch lặp lại ngắt quãng FSRS.
+- writing: Viết IELTS Academic Writing có bấm giờ, AI chấm band: Task 1 (mô tả biểu đồ cột/đường/tròn, bảng, quy trình) hoặc Task 2 (nghị luận).
 
 Nguyên tắc thiết kế lộ trình:
 1. CHỈ sử dụng các kỹ năng (activityType) nằm trong danh sách kỹ năng người học đã chọn.
@@ -1279,8 +1385,20 @@ Lưu ý quan trọng:
 - Mỗi ngày (dayNumber 1..7) phải có nội dung cụ thể, nối tiếp nhau trong tuần (ví dụ: đầu tuần nạp từ/ngữ pháp/nghe/chép chính tả, giữa tuần shadowing/đọc hiểu/phản xạ, cuối tuần hội thoại AI/tổng hợp).
 - Với nhiệm vụ video (shadow, dictation, pronounce): đặt searchQuery bằng tiếng Anh cụ thể về tình huống/chủ đề (vd: "hotel check in conversation", "talking about hobbies", "daily standup meeting") để tìm trên ELLLO hoặc YouTube. Không đặt các câu quá dài hay ký tự đặc biệt.
 - Với nhiệm vụ grammar: BẮT BUỘC chọn đúng mã số Unit từ danh sách English Grammar in Use ở trên điền vào grammarUnitId, đồng thời viết title và description đúng theo chủ điểm của Unit đó; searchQuery cũng ghi đúng tên chủ điểm tiếng Anh của Unit đó.
-- Với nhiệm vụ reading hoặc listening: đặt searchQuery là chủ đề tiếng Anh ngắn gọn (1-3 từ, vd: "technology", "travel", "health", "environment", "work", "education", "food") để khớp với bài đọc/bài nghe trong thư viện.`
+- Với nhiệm vụ reading hoặc listening: đặt searchQuery là chủ đề tiếng Anh ngắn gọn (1-3 từ, vd: "technology", "travel", "health", "environment", "work", "education", "food") để khớp với bài đọc/bài nghe trong thư viện.
+- Với nhiệm vụ writing: title ghi rõ "Task 1" hoặc "Task 2". Task 1 thì searchQuery là dạng hình ("bar chart", "line graph", "pie chart", "table", "process"); Task 2 thì searchQuery là chủ đề thi (vd. "education", "environment", "technology", "health", "work", "crime", "urbanisation") kèm dạng bài ("opinion", "discussion", "advantages", "problem", "two-part").${isIeltsGoal(opts.goal) ? IELTS_WEEK_RHYTHM : ''}`
 }
+
+/** nhịp tuần mẫu cho lộ trình luyện thi IELTS: đủ 4 kỹ năng mỗi tuần, Writing đều đặn, thi thử cuối tuần ở chặng sau */
+const IELTS_WEEK_RHYTHM = `
+
+Đây là lộ trình luyện thi IELTS Academic, xếp tuần theo nhịp sau (đổi linh hoạt theo chủ đề tuần):
+- Mỗi ngày đều có flashcards 10 phút (ôn từ vựng chủ đề thi) và ít nhất một kỹ năng thi (listening / reading / writing / speaking).
+- reading 4 buổi/tuần và listening 4 buổi/tuần (mỗi buổi 20-30 phút, một bài Cambridge IELTS làm như thi thật).
+- writing 3 buổi/tuần, 40 phút: xen kẽ Task 1 và Task 2 (tuần lẻ 2 Task 2 + 1 Task 1, tuần chẵn ngược lại); đổi dạng hình Task 1 và dạng bài Task 2 qua các tuần.
+- speaking (Part 2) 2 buổi/tuần và talk (giám khảo Part 1 hoặc Part 3) 1-2 buổi/tuần, 15 phút.
+- grammar 2 buổi/tuần, chọn chủ điểm phục vụ Writing (câu phức, mệnh đề quan hệ, câu điều kiện, bị động, so sánh).
+- Từ nửa sau lộ trình: ngày 7 là "thi thử mini" gồm 1 listening + 1 reading + 1 writing Task 2 làm liền nhau.`
 
 
 /* ---------- Bộ thẻ từ vựng theo chủ đề của nhiệm vụ lộ trình ---------- */

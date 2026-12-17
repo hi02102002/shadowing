@@ -85,9 +85,16 @@ export const SCENARIOS: Scenario[] = [
 
 export const CUSTOM_SCENARIO = 'custom'
 
-/** Part 3 cần đề Part 2 vừa nói để hỏi sâu, nên không nằm trong danh sách chọn */
-export function part3Setup(part2Title: string) {
-  return `You are an IELTS Speaking examiner conducting Part 3 (discussion, about 4-5 minutes). The learner has just finished Part 2 on this topic: "${part2Title}". Ask more abstract, general questions linked to that topic (society, comparisons, past vs. future, causes and effects), and ask "why?" or follow-up questions when answers are short. ${EXAMINER_RULES}`
+/**
+ * Part 3 cần đề Part 2 vừa nói để hỏi sâu, nên không nằm trong danh sách chọn.
+ * `text`: dòng đầu là đề Part 2; các dòng sau (nếu có, vd. từ bộ đề dự đoán) là câu hỏi Part 3 giám khảo hỏi lần lượt.
+ */
+export function part3Setup(text: string) {
+  const [part2Title = '', ...questions] = text.split('\n').map((l) => l.trim()).filter(Boolean)
+  const asked = questions.length
+    ? ` Ask these Part 3 questions in this order (one per turn, keep the wording; you may add one short follow-up such as "Why?" when an answer is very short): \n${questions.map((q, i) => `${i + 1}. ${q}`).join('\n')}\nAfter the last question, thank the learner and say that is the end of the test.`
+    : ' Ask more abstract, general questions linked to that topic (society, comparisons, past vs. future, causes and effects), and ask "why?" or follow-up questions when answers are short.'
+  return `You are an IELTS Speaking examiner conducting Part 3 (discussion, about 4-5 minutes). The learner has just finished Part 2 on this topic: "${part2Title}".${asked} ${EXAMINER_RULES}`
 }
 
 /** tách câu hỏi Part 1 người học tự nhập: mỗi dòng một câu, bỏ gạch đầu dòng / số thứ tự */

@@ -221,14 +221,14 @@ export const restoreListeningSourceQuestions = createServerFn({
     return { ok: true }
   })
 
-/** Tạo lời thoại cho track Tactics bằng đúng pipeline Whisper đang dùng khi tạo caption video. */
+/** Tạo lời thoại cho track Tactics / đề Cambridge chưa có lời thoại bằng đúng pipeline Whisper đang dùng khi tạo caption video. */
 export const generateListeningTranscript = createServerFn({ method: 'POST' })
   .validator(z.object({ id: z.number().int().positive() }))
   .handler(async ({ data }) => {
     const row = requireListening(data.id)
-    if (row.source !== 'tactics')
+    if (row.source !== 'tactics' && row.source !== 'cambridge-listening')
       throw new Error(
-        'Chỉ track Tactics chưa có lời thoại cần tạo bằng Whisper',
+        'Chỉ bài nghe Tactics / Cambridge chưa có lời thoại mới tạo bằng Whisper',
       )
     const workDir = await fs.mkdtemp(
       path.join(os.tmpdir(), 'shadowing-listening-'),

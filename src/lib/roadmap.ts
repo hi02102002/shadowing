@@ -13,6 +13,7 @@ export const ROADMAP_ACTIVITY_TYPES = [
   'chunks',
   'ipa',
   'flashcards',
+  'writing',
 ] as const
 
 export type RoadmapActivityType = (typeof ROADMAP_ACTIVITY_TYPES)[number]
@@ -32,7 +33,7 @@ export const isVideoActivity = (
 export interface RoadmapActivityInfo {
   label: string
   shortLabel: string
-  group: 'video' | 'listen-read' | 'speak' | 'foundation'
+  group: 'video' | 'listen-read' | 'speak' | 'write' | 'foundation'
   detail: string
   defaultMinutes: number
 }
@@ -125,6 +126,13 @@ export const ROADMAP_ACTIVITY_INFO: Record<
     detail: 'Ôn tập từ vựng và cụm từ đến hạn theo thuật toán lặp lại ngắt quãng FSRS',
     defaultMinutes: 10,
   },
+  writing: {
+    label: 'Viết IELTS (Writing Task 1 & 2)',
+    shortLabel: 'Writing',
+    group: 'write',
+    detail: 'Viết Task 1 mô tả số liệu hoặc Task 2 nghị luận có bấm giờ, AI chấm band 4 tiêu chí và viết bài mẫu',
+    defaultMinutes: 40,
+  },
 }
 
 export const ROADMAP_SKILL_GROUPS = [
@@ -144,11 +152,22 @@ export const ROADMAP_SKILL_GROUPS = [
     skills: ['reflex', 'talk', 'speaking'] as RoadmapActivityType[],
   },
   {
+    id: 'write',
+    label: 'Viết (IELTS Writing)',
+    skills: ['writing'] as RoadmapActivityType[],
+  },
+  {
     id: 'foundation',
     label: 'Ngữ pháp, Cụm từ, IPA & Thẻ từ',
     skills: ['grammar', 'chunks', 'ipa', 'flashcards'] as RoadmapActivityType[],
   },
 ] as const
+
+/** mẫu lộ trình luyện thi IELTS, tạo từ tab Tổng quan IELTS */
+export const IELTS_PRESET_ID = 'ielts-academic-65'
+
+/** lộ trình luyện thi IELTS: nhận ra qua mục tiêu, để các việc mở đúng tab IELTS và dùng nhịp tuần IELTS */
+export const isIeltsGoal = (goal: string) => /ielts/i.test(goal)
 
 export interface RoadmapGoalPreset {
   id: string
@@ -215,6 +234,16 @@ export const ROADMAP_GOAL_PRESETS: RoadmapGoalPreset[] = [
       'chunks',
       'grammar',
     ],
+  },
+  {
+    id: IELTS_PRESET_ID,
+    label: 'IELTS Academic 6.5 từ B1 (6 tháng)',
+    summary: 'Mỗi ngày 90 phút đủ 4 kỹ năng: đề Cambridge Listening/Reading, Writing Task 1–2 có chấm band, Speaking Part 1–2–3, từ vựng và ngữ pháp',
+    goalText:
+      'Tôi đang ở trình độ B1 (khoảng IELTS 5.0–5.5) và muốn đạt IELTS Academic 6.5 trong 6 tháng, học 90 phút mỗi ngày: luyện đề Cambridge Listening và Reading, viết Writing Task 1 (biểu đồ, bảng, quy trình) và Task 2 (nghị luận), Speaking Part 1–2–3, từ vựng học thuật theo chủ đề thi và ngữ pháp câu phức.',
+    defaultMonths: 6,
+    defaultMinutes: 90,
+    defaultSkills: ['listening', 'reading', 'writing', 'speaking', 'talk', 'grammar', 'flashcards'],
   },
   {
     id: 'ielts-prep',

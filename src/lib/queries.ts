@@ -24,6 +24,8 @@ import {
   getSpeakingAttempt,
   listSpeakingAttempts,
 } from '#/server/fns/speaking.ts'
+import { getWritingAttempt, listWritingAttempts } from '#/server/fns/writing.ts'
+import { getReportedWriting, getSpeakingForecast } from '#/server/fns/ielts.ts'
 import {
   getReading,
   listReadings,
@@ -267,6 +269,32 @@ export const speakingAttemptQuery = (id: number) =>
   queryOptions({
     queryKey: ['speaking-attempt', id],
     queryFn: () => getSpeakingAttempt({ data: { id } }),
+  })
+
+export const speakingForecastQuery = () =>
+  queryOptions({
+    queryKey: ['speaking-forecast'],
+    queryFn: () => getSpeakingForecast(),
+    staleTime: 60 * 60 * 1000,
+  })
+
+export const reportedWritingQuery = () =>
+  queryOptions({
+    queryKey: ['reported-writing'],
+    queryFn: () => getReportedWriting(),
+    staleTime: 60 * 60 * 1000,
+  })
+
+export const writingAttemptsQuery = () =>
+  queryOptions({
+    queryKey: ['writing-attempts'],
+    queryFn: () => listWritingAttempts(),
+  })
+
+export const writingAttemptQuery = (id: number) =>
+  queryOptions({
+    queryKey: ['writing-attempt', id],
+    queryFn: () => getWritingAttempt({ data: { id } }),
   })
 
 export const readingsQuery = () =>

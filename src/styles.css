@@ -18,6 +18,10 @@
   /* biểu đồ nhiều series (đã kiểm tra tách màu cho người mù màu, sáng/tối) */
   --series-1: #2a78d6;
   --series-2: #eb6834;
+  --series-3: #1a9a83;
+  --series-4: #8a4fd1;
+  --series-5: #c43d77;
+  --series-6: #a87a0c;
   --secondary: oklch(0.955 0.008 260);
   --secondary-foreground: oklch(0.28 0.03 260);
   --muted: oklch(0.955 0.006 85);
@@ -57,6 +61,10 @@
   --primary-foreground: oklch(0.18 0.02 260);
   --series-1: #3987e5;
   --series-2: #d95926;
+  --series-3: #2bb39c;
+  --series-4: #a67ee6;
+  --series-5: #e0619a;
+  --series-6: #d1a12e;
   --secondary: oklch(0.26 0.02 260);
   --secondary-foreground: oklch(0.9 0.01 260);
   --muted: oklch(0.25 0.015 260);
@@ -115,6 +123,10 @@
   --color-karaoke: var(--karaoke);
   --color-series-1: var(--series-1);
   --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+  --color-series-4: var(--series-4);
+  --color-series-5: var(--series-5);
+  --color-series-6: var(--series-6);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);

@@ -136,9 +136,9 @@ export function recordListeningMistake(m: {
     .run()
 }
 
-/** Lỗi khi nói tự do (hội thoại, nói theo đề, luyện phản xạ): word = cách nói đúng, heard = câu người học đã nói */
+/** Lỗi khi nói / viết tự do (hội thoại, nói theo đề, luyện phản xạ, IELTS Writing): word = cách nói đúng, heard = câu người học đã nói */
 export function recordSpeechMistakes(
-  source: 'conversation' | 'speaking' | 'reflex',
+  source: 'conversation' | 'speaking' | 'reflex' | 'writing',
   list: Array<{
     said: string
     better: string

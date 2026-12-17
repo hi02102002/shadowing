@@ -109,7 +109,7 @@ export const mistakes = sqliteTable(
     word: text().notNull(),
     heard: text(),
     type: text().notNull(),
-    /** dictation | pronunciation | grammar | conversation | speaking | reading | listening | reflex */
+    /** dictation | pronunciation | grammar | conversation | speaking | reading | listening | reflex | writing */
     source: text().notNull(),
     segmentId: integer('segment_id').references(() => segments.id, {
       onDelete: 'set null',
@@ -195,6 +195,48 @@ export const speakingAttempts = sqliteTable('speaking_attempts', {
   audioPath: text('audio_path'),
   /** nhận xét và band ước lượng (SpeakingFeedback), null = chưa chấm xong */
   feedback: text({ mode: 'json' }).$type<SpeakingFeedback>(),
+  createdAt: createdAt(),
+})
+
+/** số liệu đề Writing Task 1 (Academic), app tự vẽ thành biểu đồ; cùng cấu trúc với WritingTask1Schema */
+export interface WritingVisual {
+  kind: 'bar' | 'line' | 'pie' | 'table' | 'process'
+  title: string
+  /** đơn vị số liệu, vd. "%", "million tonnes"; rỗng với process */
+  unit: string
+  /** nhãn trục ngang (bar/line), các phần (pie), các hàng (table), các bước (process) */
+  categories: string[]
+  /** mỗi series một dãy số khớp thứ tự categories; pie: mỗi series là một biểu đồ tròn; process: rỗng */
+  series: Array<{ name: string; values: number[] }>
+}
+
+/** cùng cấu trúc với WritingFeedbackSchema (src/server/ai/prompts.ts) */
+export interface WritingFeedback {
+  overall: number
+  criteria: Array<{ name: string; band: number; comment: string }>
+  summary: string
+  corrections: Array<{ said: string; better: string; type: string; explanation: string }>
+  vocabulary: Array<{ en: string; vi: string }>
+  sample: string
+}
+
+/** Bài IELTS Writing (trang /ielts/writing): Task 1 Academic mô tả số liệu, Task 2 nghị luận */
+export const writingAttempts = sqliteTable('writing_attempts', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  /** 1 | 2 */
+  task: text().notNull(),
+  /** id đề có sẵn (src/lib/writing-topics.ts), "ai" (Task 1 AI sinh) hoặc "custom" */
+  topicId: text('topic_id').notNull(),
+  promptText: text('prompt_text').notNull(),
+  /** số liệu Task 1, null với Task 2 */
+  visual: text({ mode: 'json' }).$type<WritingVisual>(),
+  essay: text().notNull(),
+  wordCount: integer('word_count').notNull(),
+  durationSec: integer('duration_sec').notNull(),
+  /** band mục tiêu 5 | 6 | 7, chỉ đổi độ khó bài mẫu và lời khuyên */
+  target: text().notNull().default('6'),
+  /** null = chưa chấm xong (AI lỗi thì chấm lại được) */
+  feedback: text({ mode: 'json' }).$type<WritingFeedback>(),
   createdAt: createdAt(),
 })
 
@@ -583,6 +625,7 @@ export interface RoadmapResourceMeta {
     | 'chunks'
     | 'ipa'
     | 'flashcards'
+    | 'writing'
   unitId?: string
   unitTitle?: string
   unitGroup?: string
@@ -627,7 +670,7 @@ export const roadmapTasks = sqliteTable(
     dayNumber: integer('day_number').notNull(),
     dayTitle: text('day_title').notNull(),
     position: integer().notNull(),
-    /** shadow | dictation | pronounce | listening | reading | grammar | talk | reflex | speaking | chunks | flashcards | ipa */
+    /** shadow | dictation | pronounce | listening | reading | grammar | talk | reflex | speaking | chunks | flashcards | ipa | writing */
     activityType: text('activity_type').notNull(),
     title: text().notNull(),
     description: text().notNull(),
