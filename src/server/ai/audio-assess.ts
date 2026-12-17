@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { getConfig } from '../config.ts'
+import { audioLlmConfig, getConfig, lowestReasoningEffort } from '../config.ts'
 import type { AppConfig } from '../config.ts'
 import { extractJson, jsonInstruction } from './provider.ts'
 import {
@@ -32,7 +32,7 @@ function resolveEndpoint(cfg: AppConfig) {
     case 'anthropic':
     case 'ollama':
       throw new Error(
-        `Provider ${cfg.llmProvider} không nghe được audio. Chọn Gemini / OpenAI-compatible, hoặc đổi "Chấm phát âm bằng" sang Whisper (STT) trong Cài đặt.`,
+        `Provider ${cfg.llmProvider} không nghe được audio. Chọn Gemini / OpenAI-compatible, hoặc chọn model nghe audio riêng hoặc Whisper ở phần "Nghe giọng nói" trong Cài đặt.`,
       )
   }
 }
@@ -85,7 +85,8 @@ export async function audioStructured<T extends z.ZodType>(opts: {
   name: string
   cfg?: AppConfig
 }): Promise<z.infer<T>> {
-  const cfg = opts.cfg ?? getConfig()
+  // dùng cấu hình "Nghe giọng nói" (provider riêng hoặc chung LLM chính)
+  const cfg = audioLlmConfig(opts.cfg ?? getConfig())
   const url = resolveEndpoint(cfg)
   const user = {
     role: 'user',
@@ -97,11 +98,9 @@ export async function audioStructured<T extends z.ZodType>(opts: {
       },
     ],
   }
-  // mức suy nghĩ chỉ gửi cho OpenAI-compatible (endpoint chat/completions nhận reasoning_effort)
-  const effort =
-    cfg.llmProvider === 'openai-compatible' && cfg.llmReasoningEffort
-      ? { reasoning_effort: cfg.llmReasoningEffort }
-      : {}
+  // không cho model suy nghĩ (endpoint chat/completions nhận reasoning_effort); chỉ gửi cho model có hỗ trợ
+  const lowest = lowestReasoningEffort(cfg.llmModel)
+  const effort = lowest ? { reasoning_effort: lowest } : {}
   // cùng câu hỏi nhưng không dùng response_format: schema nằm trong system prompt
   const jsonInPrompt = () =>
     post(url, cfg.llmApiKey, {
@@ -189,7 +188,7 @@ function parseReply<T extends z.ZodType>(
       )
     ) {
       throw new Error(
-        `Model "${cfg.llmModel}" không nhận audio qua endpoint này (trả lời: "${reply}"). Dùng model/provider nghe được audio, hoặc đổi "Chấm phát âm bằng" sang Whisper (STT) trong Cài đặt.`,
+        `Model "${cfg.llmModel}" không nhận audio qua endpoint này (trả lời: "${reply}"). Dùng model/provider nghe được audio, hoặc chọn model nghe audio riêng hoặc Whisper ở phần "Nghe giọng nói" trong Cài đặt.`,
       )
     }
     throw new NotJsonError(`Model không trả về JSON: "${reply}"`)
@@ -207,8 +206,9 @@ Output only the transcript as plain text: no quotes, no notes. If nothing intell
 /** Chép lời nói tự do (không có câu mẫu) bằng model nghe được audio, dùng cho hội thoại */
 export async function transcribeWithAudioLlm(
   wav: Buffer,
-  cfg: AppConfig = getConfig(),
+  base: AppConfig = getConfig(),
 ): Promise<string> {
+  const cfg = audioLlmConfig(base)
   const res = await post(resolveEndpoint(cfg), cfg.llmApiKey, {
     model: cfg.llmModel,
     messages: [
@@ -232,7 +232,7 @@ export async function transcribeWithAudioLlm(
     )
   )
     throw new Error(
-      `Model "${cfg.llmModel}" không nhận audio qua endpoint này. Dùng model/provider nghe được audio, hoặc nhập STT trong Cài đặt.`,
+      `Model "${cfg.llmModel}" không nhận audio qua endpoint này. Dùng model/provider nghe được audio, hoặc chọn Whisper ở phần "Nghe giọng nói" trong Cài đặt.`,
     )
   return content
     .trim()

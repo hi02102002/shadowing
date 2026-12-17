@@ -75,16 +75,63 @@ const LLM_PRESETS: Record<
   },
 }
 
+/** điền nhanh mô hình chính bằng các provider tương thích OpenAI hay dùng */
+const TEXT_PRESETS = [
+  {
+    label: 'DeepSeek',
+    provider: 'openai-compatible',
+    model: 'deepseek-chat',
+    baseUrl: 'https://api.deepseek.com/v1',
+  },
+] as const satisfies ReadonlyArray<{
+  label: string
+  provider: Provider
+  model: string
+  baseUrl: string
+}>
+
+const AUDIO_PROVIDER_IDS = ['gemini', 'openai', 'openai-compatible'] as const
+
+const AUDIO_PRESETS: Record<
+  (typeof AUDIO_PROVIDER_IDS)[number],
+  { label: string; model: string; baseUrl: string; keyHint: string }
+> = {
+  gemini: {
+    label: 'Google Gemini',
+    model: 'gemini-2.5-flash',
+    baseUrl: '',
+    keyHint: 'Key từ Google AI Studio',
+  },
+  openai: {
+    label: 'OpenAI (gpt-audio)',
+    model: 'gpt-audio-mini',
+    baseUrl: '',
+    keyHint: 'sk-…',
+  },
+  'openai-compatible': {
+    label: 'OpenAI-compatible (OpenRouter…)',
+    model: 'google/gemini-2.5-flash',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    keyHint: 'API key của provider',
+  },
+}
+
+/** mô hình chính có nghe được audio không (giống hasAudioLlm ở server) */
+function mainHearsAudio(provider: Provider, baseUrl: string, model: string) {
+  if (provider === 'anthropic' || provider === 'ollama') return false
+  return !/deepseek|moonshot|kimi/i.test(`${baseUrl} ${model}`)
+}
+
 const ENGINES = [
   {
     value: 'llm-audio',
-    label: 'Model AI nghe trực tiếp (khuyên dùng)',
-    desc: 'Gửi bản ghi cho chính model LLM ở trên (Gemini, gpt-audio…). Nghe được lỗi âm cuối, trọng âm. Chỉ cần 1 key.',
+    label: 'Model AI nghe trực tiếp',
+    desc: 'Gửi bản ghi cho model nghe được audio (Gemini, gpt-audio…), chọn ở khung bên dưới. Nghe được lỗi âm cuối, trọng âm, và chấm thêm Pronunciation cho Speaking.',
   },
   {
     value: 'stt',
-    label: 'Whisper (STT) + LLM đọc chữ',
-    desc: 'Đo chính xác tốc độ và khoảng ngắt nhờ timestamp từng từ, nhưng Whisper hay "tự sửa" lỗi nhỏ. Cần cấu hình STT bên dưới.',
+    label: 'Whisper nhận dạng + AI đọc chữ',
+    desc: 'Whisper chạy trên máy (miễn phí) hoặc STT API chép lời, mô hình chính đọc chữ để chấm. Dùng được với DeepSeek; Whisper hay "tự sửa" lỗi nhỏ và không chấm Pronunciation.',
   },
 ] as const satisfies ReadonlyArray<{
   value: PublicSettings['pronunciationEngine']
@@ -182,7 +229,7 @@ function SettingsPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8">
       <header>
-        <h1 className="text-2xl font-semibold">Cài đặt AI</h1>
+        <h1 className="text-2xl font-semibold">Cài đặt</h1>
         <p className="text-sm text-muted-foreground">
           Dùng bất kỳ provider nào. Giá trị ở đây ghi đè biến môi trường trong{' '}
           <code>.env</code>. API key chỉ lưu trên máy chủ của bạn (SQLite).
@@ -196,10 +243,35 @@ function SettingsPage() {
           void form.handleSubmit()
         }}
       >
+        <div className="flex flex-col gap-1 pt-2">
+          <h2 className="text-lg font-semibold">1. AI cho tác vụ chữ</h2>
+          <p className="text-sm text-muted-foreground">
+            Chấm Writing, phân tích lỗi, soạn đề và câu hỏi, lập lộ trình, thẻ
+            từ, trả lời hội thoại. Chỉ cần đọc và viết chữ nên model nào cũng
+            dùng được, kể cả DeepSeek.
+          </p>
+        </div>
+
         <fieldset className="flex flex-col gap-4 rounded-xl border bg-card p-5">
-          <legend className="px-1 text-sm font-semibold">
-            Mô hình ngôn ngữ: phân tích lỗi
-          </legend>
+          <legend className="px-1 text-sm font-semibold">Mô hình chính</legend>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs text-muted-foreground">Điền nhanh:</span>
+            {TEXT_PRESETS.map((p) => (
+              <Button
+                key={p.label}
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  form.setFieldValue('llmProvider', p.provider)
+                  form.setFieldValue('llmModel', p.model)
+                  form.setFieldValue('llmBaseUrl', p.baseUrl)
+                }}
+              >
+                {p.label}
+              </Button>
+            ))}
+          </div>
 
           <form.Field
             name="llmProvider"
@@ -265,40 +337,6 @@ function SettingsPage() {
           </div>
 
           <form.Subscribe selector={(s) => s.values.llmProvider}>
-            {(provider) =>
-              provider === 'openai' || provider === 'openai-compatible' ? (
-                <form.Field name="llmReasoningEffort">
-                  {(field) => (
-                    <div className="flex flex-col gap-1.5">
-                      <Label htmlFor={field.name}>Mức suy nghĩ (reasoning)</Label>
-                      <select
-                        id={field.name}
-                        className="h-9 rounded-md border bg-background px-2 text-sm"
-                        value={field.state.value}
-                        onChange={(e) =>
-                          field.handleChange(
-                            e.target.value as typeof field.state.value,
-                          )
-                        }
-                      >
-                        <option value="">Mặc định của model</option>
-                        <option value="minimal">Minimal</option>
-                        <option value="low">Low (nhanh)</option>
-                        <option value="medium">Medium</option>
-                        <option value="high">High (chậm, kỹ)</option>
-                      </select>
-                      <span className="text-xs text-muted-foreground">
-                        Model &quot;thinking&quot; (Gemini, gpt-5…) nghĩ càng
-                        lâu càng chậm. Sinh thẻ, chấm bài thường chỉ cần Low.
-                      </span>
-                    </div>
-                  )}
-                </form.Field>
-              ) : null
-            }
-          </form.Subscribe>
-
-          <form.Subscribe selector={(s) => s.values.llmProvider}>
             {(provider) => (
               <form.Field
                 name="llmBaseUrl"
@@ -357,7 +395,9 @@ function SettingsPage() {
         </fieldset>
 
         <fieldset className="flex flex-col gap-4 rounded-xl border bg-card p-5">
-          <legend className="px-1 text-sm font-semibold">Nói với AI</legend>
+          <legend className="px-1 text-sm font-semibold">
+            Nói với AI (trả lời hội thoại)
+          </legend>
           <p className="text-xs text-muted-foreground">
             Mô hình trả lời trong hội thoại Nói với AI và chấm điểm cuối buổi.
             Để &quot;Dùng chung&quot; thì dùng mô hình ở trên; chọn provider
@@ -456,9 +496,18 @@ function SettingsPage() {
           </form.Subscribe>
         </fieldset>
 
+        <div className="flex flex-col gap-1 pt-2">
+          <h2 className="text-lg font-semibold">2. Nghe giọng nói</h2>
+          <p className="text-sm text-muted-foreground">
+            Nhận dạng lời bạn nói (Speaking, Nói với AI, Phản xạ) và chấm phát
+            âm. Cần model nghe được audio, hoặc Whisper chạy trên máy (không cần
+            key).
+          </p>
+        </div>
+
         <fieldset className="flex flex-col gap-3 rounded-xl border bg-card p-5">
           <legend className="px-1 text-sm font-semibold">
-            Chấm phát âm bằng
+            Cách nghe giọng nói
           </legend>
           <form.Field name="pronunciationEngine">
             {(field) => (
@@ -492,76 +541,207 @@ function SettingsPage() {
           </form.Field>
         </fieldset>
 
-        <fieldset className="flex flex-col gap-3 rounded-xl border bg-card p-5">
-          <legend className="px-1 text-sm font-semibold">
-            AI phân tích lỗi
-          </legend>
-          <form.Field name="aiAnalysis">
-            {(field) => (
-              <div className="flex items-start gap-3">
-                <Switch
-                  id={field.name}
-                  checked={field.state.value === 'on'}
-                  onCheckedChange={(on) =>
-                    field.handleChange(on ? 'on' : 'off')
-                  }
-                />
-                <Label
-                  htmlFor={field.name}
-                  className="flex flex-col items-start gap-1 font-normal"
+        <form.Subscribe
+          selector={(s) =>
+            [
+              s.values.pronunciationEngine,
+              s.values.audioProvider,
+              s.values.llmProvider,
+              s.values.llmBaseUrl,
+              s.values.llmModel,
+            ] as const
+          }
+        >
+          {([engine, audioProvider, mainProvider, mainBaseUrl, mainModel]) =>
+            engine === 'llm-audio' ? (
+              <fieldset className="flex flex-col gap-4 rounded-xl border bg-card p-5">
+                <legend className="px-1 text-sm font-semibold">
+                  Model AI nghe audio
+                </legend>
+                <p className="text-xs text-muted-foreground">
+                  Model nhận thẳng bản ghi âm để chép lời và chấm phát âm. Cần
+                  model nghe được audio như Gemini hoặc gpt-audio; DeepSeek,
+                  Claude chỉ đọc chữ. Không có model nào thì app tự dùng Whisper
+                  trên máy.
+                </p>
+                <form.Field
+                  name="audioProvider"
+                  listeners={{
+                    onChange: ({ value }) => {
+                      if (!value) return
+                      const p = AUDIO_PRESETS[value]
+                      form.setFieldValue('audioModel', p.model)
+                      form.setFieldValue('audioBaseUrl', p.baseUrl)
+                    },
+                  }}
                 >
-                  <span className="font-medium">
-                    Tự động phân tích sau mỗi lần chấm
-                  </span>
-                  <span className="text-xs text-muted-foreground">
-                    Bật: AI giải thích lỗi và ghi vào Sổ lỗi ngay sau khi chấm
-                    phát âm / chép chính tả. Tắt: vẫn có điểm và so từng từ, chỉ
-                    gọi AI khi bạn bấm &quot;Nhờ AI phân tích lỗi&quot; (tiết
-                    kiệm lượt gọi API).
-                  </span>
-                </Label>
-              </div>
-            )}
-          </form.Field>
-        </fieldset>
+                  {(field) => (
+                    <div className="flex flex-col gap-1.5">
+                      <Label htmlFor={field.name}>Provider</Label>
+                      <select
+                        id={field.name}
+                        className="h-9 rounded-md border bg-background px-2 text-sm"
+                        value={field.state.value}
+                        onChange={(e) =>
+                          field.handleChange(
+                            e.target.value as typeof field.state.value,
+                          )
+                        }
+                      >
+                        <option value="">Dùng chung mô hình chính</option>
+                        {AUDIO_PROVIDER_IDS.map((p) => (
+                          <option key={p} value={p}>
+                            {AUDIO_PRESETS[p].label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </form.Field>
+                {!audioProvider &&
+                  !mainHearsAudio(mainProvider, mainBaseUrl, mainModel) && (
+                    <p className="rounded-md border border-dashed p-3 text-xs text-muted-foreground">
+                      Mô hình chính không nghe được audio, nên app sẽ dùng
+                      Whisper trên máy (hoặc STT API nếu có nhập bên dưới). Muốn
+                      chấm cả phát âm, chọn một provider nghe audio ở trên, ví
+                      dụ Gemini (Google AI Studio có gói miễn phí).
+                    </p>
+                  )}
+                {audioProvider ? (
+                  <>
+                    <div className="grid gap-4 sm:grid-cols-2">
+                      <form.Field
+                        name="audioModel"
+                        validators={{
+                          onChange: ({ value }) =>
+                            !value.trim() ? 'Bắt buộc' : undefined,
+                        }}
+                      >
+                        {(field) => (
+                          <TextField
+                            field={field}
+                            label="Model"
+                            placeholder={AUDIO_PRESETS[audioProvider].model}
+                          />
+                        )}
+                      </form.Field>
+                      <form.Field name="audioApiKey">
+                        {(field) => (
+                          <TextField
+                            field={field}
+                            label="API key"
+                            type="password"
+                            placeholder={AUDIO_PRESETS[audioProvider].keyHint}
+                          />
+                        )}
+                      </form.Field>
+                    </div>
+                    <form.Field
+                      name="audioBaseUrl"
+                      validators={{
+                        onChange: ({ value }) =>
+                          audioProvider === 'openai-compatible' && !value.trim()
+                            ? 'Bắt buộc với OpenAI-compatible'
+                            : value && !/^https?:\/\//.test(value)
+                              ? 'Phải bắt đầu bằng http(s)://'
+                              : undefined,
+                      }}
+                    >
+                      {(field) => (
+                        <TextField
+                          field={field}
+                          label="Base URL (tuỳ chọn)"
+                          placeholder={
+                            AUDIO_PRESETS[audioProvider].baseUrl ||
+                            'Mặc định của provider'
+                          }
+                        />
+                      )}
+                    </form.Field>
+                  </>
+                ) : null}
+              </fieldset>
+            ) : null
+          }
+        </form.Subscribe>
 
-        <fieldset className="flex flex-col gap-3 rounded-xl border bg-card p-5">
-          <legend className="px-1 text-sm font-semibold">Giọng chuẩn</legend>
-          <p className="text-xs text-muted-foreground">
-            Áp dụng cho cả app: phiên âm IPA dưới câu, giọng đọc mẫu khi tra từ,
-            cách AI chấm và nhận xét phát âm.
-          </p>
-          <form.Field name="accent">
-            {(field) => (
-              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
-                {ACCENT_OPTIONS.map((e) => (
-                  <label
-                    key={e.value}
-                    className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm transition-colors ${
-                      field.state.value === e.value
-                        ? 'border-primary bg-accent/50'
-                        : 'hover:bg-muted'
-                    }`}
+        <form.Subscribe
+          selector={(s) =>
+            s.values.pronunciationEngine === 'stt' ||
+            s.values.captionEngine === 'api'
+          }
+        >
+          {(used) => (
+            <fieldset
+              className={`flex flex-col gap-4 rounded-xl border bg-card p-5 ${used ? '' : 'opacity-60'}`}
+            >
+              <legend className="px-1 text-sm font-semibold">
+                Speech-to-Text API (tuỳ chọn){' '}
+                {used
+                  ? ''
+                  : '(chỉ dùng khi nghe bằng Whisper hoặc tạo phụ đề qua API)'}
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {STT_PRESETS.map((p) => (
+                  <Button
+                    key={p.label}
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      form.setFieldValue('sttBaseUrl', p.baseUrl)
+                      form.setFieldValue('sttModel', p.model)
+                    }}
                   >
-                    <span className="flex items-center gap-2 font-medium">
-                      <input
-                        type="radio"
-                        name={field.name}
-                        value={e.value}
-                        checked={field.state.value === e.value}
-                        onChange={() => field.handleChange(e.value)}
-                      />
-                      {e.label}
-                    </span>
-                    <span className="text-xs text-muted-foreground">
-                      {e.desc}
-                    </span>
-                  </label>
+                    {p.label}
+                  </Button>
                 ))}
               </div>
-            )}
-          </form.Field>
-        </fieldset>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <form.Field
+                  name="sttModel"
+                  validators={{
+                    onChange: ({ value }) =>
+                      !value.trim() ? 'Bắt buộc' : undefined,
+                  }}
+                >
+                  {(field) => (
+                    <TextField
+                      field={field}
+                      label="Model"
+                      placeholder="whisper-1"
+                    />
+                  )}
+                </form.Field>
+                <form.Field name="sttApiKey">
+                  {(field) => (
+                    <TextField
+                      field={field}
+                      label="API key"
+                      type="password"
+                      placeholder="Để trống nếu chạy local"
+                    />
+                  )}
+                </form.Field>
+              </div>
+              <form.Field name="sttBaseUrl">
+                {(field) => (
+                  <TextField
+                    field={field}
+                    label="Base URL"
+                    placeholder="Mặc định: https://api.openai.com/v1"
+                  />
+                )}
+              </form.Field>
+              <p className="text-xs text-muted-foreground">
+                Để trống thì app nhận dạng bằng Whisper chạy trên máy (miễn phí,
+                lần đầu tải model). Endpoint cần tương thích{' '}
+                <code>/audio/transcriptions</code> của OpenAI và hỗ trợ{' '}
+                <code>verbose_json</code> với timestamp từng từ.
+              </p>
+            </fieldset>
+          )}
+        </form.Subscribe>
 
         <fieldset className="flex flex-col gap-3 rounded-xl border bg-card p-5">
           <legend className="px-1 text-sm font-semibold">
@@ -636,82 +816,80 @@ function SettingsPage() {
           <WhisperModelStatus />
         </fieldset>
 
-        <form.Subscribe
-          selector={(s) =>
-            s.values.pronunciationEngine === 'stt' ||
-            s.values.captionEngine === 'api'
-          }
-        >
-          {(used) => (
-            <fieldset
-              className={`flex flex-col gap-4 rounded-xl border bg-card p-5 ${used ? '' : 'opacity-60'}`}
-            >
-              <legend className="px-1 text-sm font-semibold">
-                Speech-to-Text{' '}
-                {used
-                  ? ''
-                  : '(chỉ dùng khi chấm phát âm bằng Whisper hoặc tạo phụ đề qua API)'}
-              </legend>
-              <div className="flex flex-wrap gap-2">
-                {STT_PRESETS.map((p) => (
-                  <Button
-                    key={p.label}
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      form.setFieldValue('sttBaseUrl', p.baseUrl)
-                      form.setFieldValue('sttModel', p.model)
-                    }}
+        <div className="flex flex-col gap-1 pt-2">
+          <h2 className="text-lg font-semibold">3. Khác</h2>
+        </div>
+
+        <fieldset className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+          <legend className="px-1 text-sm font-semibold">
+            AI phân tích lỗi
+          </legend>
+          <form.Field name="aiAnalysis">
+            {(field) => (
+              <div className="flex items-start gap-3">
+                <Switch
+                  id={field.name}
+                  checked={field.state.value === 'on'}
+                  onCheckedChange={(on) =>
+                    field.handleChange(on ? 'on' : 'off')
+                  }
+                />
+                <Label
+                  htmlFor={field.name}
+                  className="flex flex-col items-start gap-1 font-normal"
+                >
+                  <span className="font-medium">
+                    Tự động phân tích sau mỗi lần chấm
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    Bật: AI giải thích lỗi và ghi vào Sổ lỗi ngay sau khi chấm
+                    phát âm / chép chính tả. Tắt: vẫn có điểm và so từng từ, chỉ
+                    gọi AI khi bạn bấm &quot;Nhờ AI phân tích lỗi&quot; (tiết
+                    kiệm lượt gọi API).
+                  </span>
+                </Label>
+              </div>
+            )}
+          </form.Field>
+        </fieldset>
+
+        <fieldset className="flex flex-col gap-3 rounded-xl border bg-card p-5">
+          <legend className="px-1 text-sm font-semibold">Giọng chuẩn</legend>
+          <p className="text-xs text-muted-foreground">
+            Áp dụng cho cả app: phiên âm IPA dưới câu, giọng đọc mẫu khi tra từ,
+            cách AI chấm và nhận xét phát âm.
+          </p>
+          <form.Field name="accent">
+            {(field) => (
+              <div className="grid gap-2 sm:grid-cols-2" role="radiogroup">
+                {ACCENT_OPTIONS.map((e) => (
+                  <label
+                    key={e.value}
+                    className={`flex cursor-pointer flex-col gap-1 rounded-lg border p-3 text-sm transition-colors ${
+                      field.state.value === e.value
+                        ? 'border-primary bg-accent/50'
+                        : 'hover:bg-muted'
+                    }`}
                   >
-                    {p.label}
-                  </Button>
+                    <span className="flex items-center gap-2 font-medium">
+                      <input
+                        type="radio"
+                        name={field.name}
+                        value={e.value}
+                        checked={field.state.value === e.value}
+                        onChange={() => field.handleChange(e.value)}
+                      />
+                      {e.label}
+                    </span>
+                    <span className="text-xs text-muted-foreground">
+                      {e.desc}
+                    </span>
+                  </label>
                 ))}
               </div>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <form.Field
-                  name="sttModel"
-                  validators={{
-                    onChange: ({ value }) =>
-                      !value.trim() ? 'Bắt buộc' : undefined,
-                  }}
-                >
-                  {(field) => (
-                    <TextField
-                      field={field}
-                      label="Model"
-                      placeholder="whisper-1"
-                    />
-                  )}
-                </form.Field>
-                <form.Field name="sttApiKey">
-                  {(field) => (
-                    <TextField
-                      field={field}
-                      label="API key"
-                      type="password"
-                      placeholder="Để trống nếu chạy local"
-                    />
-                  )}
-                </form.Field>
-              </div>
-              <form.Field name="sttBaseUrl">
-                {(field) => (
-                  <TextField
-                    field={field}
-                    label="Base URL"
-                    placeholder="Mặc định: https://api.openai.com/v1"
-                  />
-                )}
-              </form.Field>
-              <p className="text-xs text-muted-foreground">
-                Endpoint cần tương thích <code>/audio/transcriptions</code> của
-                OpenAI và hỗ trợ <code>verbose_json</code> với timestamp từng
-                từ.
-              </p>
-            </fieldset>
-          )}
-        </form.Subscribe>
+            )}
+          </form.Field>
+        </fieldset>
 
         <form.Subscribe
           selector={(s) => [s.canSubmit, s.isSubmitting, s.isDirty] as const}

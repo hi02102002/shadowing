@@ -49,7 +49,7 @@ function engineUnavailable(
     case 'llm-audio':
       return hasAudioLlm(cfg)
         ? null
-        : 'Cần provider nghe được audio (Gemini / OpenAI / OpenAI-compatible) trong Cài đặt'
+        : 'Chưa có model nghe được audio (DeepSeek, Claude chỉ đọc chữ): chọn model riêng ở phần "Nghe giọng nói" trong Cài đặt'
     case 'stt':
       return hasStt(cfg)
         ? null

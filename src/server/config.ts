@@ -11,6 +11,13 @@ export const LLM_PROVIDERS = [
 ] as const
 /** Nói với AI: '' = dùng chung cấu hình LLM chính, hoặc chọn provider riêng */
 export const TALK_PROVIDERS = ['', ...LLM_PROVIDERS] as const
+/** Nghe audio: '' = dùng chung LLM chính, hoặc provider riêng nghe được audio (DeepSeek, Claude… chỉ đọc chữ) */
+export const AUDIO_PROVIDERS = [
+  '',
+  'gemini',
+  'openai',
+  'openai-compatible',
+] as const
 /** llm-audio: model LLM nghe trực tiếp bản ghi âm · stt: Whisper rồi LLM đọc chữ */
 export const PRONUNCIATION_ENGINES = ['llm-audio', 'stt'] as const
 /** Tạo phụ đề cho video không có sẵn: local = whisper.cpp trên máy · api = STT API ở trên (tốn phí) */
@@ -21,19 +28,19 @@ export const WHISPER_MODELS = ['large-v3-turbo', 'small.en'] as const
 export const ACCENTS = ['us', 'uk'] as const
 /** off: không tự gọi AI phân tích lỗi sau mỗi lần chấm, chỉ khi người dùng bấm */
 export const AI_ANALYSIS = ['on', 'off'] as const
-/** reasoning_effort gửi kèm request OpenAI / OpenAI-compatible; '' = không gửi, để model tự chọn */
-export const REASONING_EFFORTS = ['', 'minimal', 'low', 'medium', 'high'] as const
-
 export const AppConfigSchema = z.object({
   llmProvider: z.enum(LLM_PROVIDERS),
   llmModel: z.string().min(1),
   llmApiKey: z.string(),
   llmBaseUrl: z.string(),
-  llmReasoningEffort: z.enum(REASONING_EFFORTS),
   talkProvider: z.enum(TALK_PROVIDERS),
   talkModel: z.string(),
   talkApiKey: z.string(),
   talkBaseUrl: z.string(),
+  audioProvider: z.enum(AUDIO_PROVIDERS),
+  audioModel: z.string(),
+  audioApiKey: z.string(),
+  audioBaseUrl: z.string(),
   sttBaseUrl: z.string(),
   sttApiKey: z.string(),
   sttModel: z.string().min(1),
@@ -106,12 +113,15 @@ function fromEnv(): AppConfig {
     llmModel: e.LLM_MODEL ?? 'gpt-5-mini',
     llmApiKey: e.LLM_API_KEY ?? e.OPENAI_API_KEY ?? '',
     llmBaseUrl: e.LLM_BASE_URL ?? '',
-    llmReasoningEffort: (REASONING_EFFORTS as readonly string[]).includes(
-      e.LLM_REASONING_EFFORT ?? '',
-    )
-      ? (e.LLM_REASONING_EFFORT as AppConfig['llmReasoningEffort'])
-      : '',
     ...talkFromEnv(e),
+    audioProvider: (AUDIO_PROVIDERS as readonly string[]).includes(
+      e.AUDIO_PROVIDER ?? '-',
+    )
+      ? (e.AUDIO_PROVIDER as AppConfig['audioProvider'])
+      : '',
+    audioModel: e.AUDIO_MODEL ?? '',
+    audioApiKey: e.AUDIO_API_KEY ?? '',
+    audioBaseUrl: e.AUDIO_BASE_URL ?? '',
     sttBaseUrl: e.STT_BASE_URL ?? '',
     sttApiKey: e.STT_API_KEY ?? e.OPENAI_API_KEY ?? '',
     sttModel: e.STT_MODEL ?? 'whisper-1',
@@ -139,8 +149,11 @@ export function getConfig(): AppConfig {
     rows.filter((r) => r.value !== '').map((r) => [r.key, r.value]),
   )
   const talkRow = rows.find((r) => r.key === 'talkProvider')
-  if (talkRow) overrides.talkProvider = talkRow.value // '' = dùng chung LLM chính, vẫn là lựa chọn hợp lệ
+  if (talkRow)
+    overrides.talkProvider = talkRow.value // '' = dùng chung LLM chính, vẫn là lựa chọn hợp lệ
   else Object.assign(overrides, legacyTalk(overrides))
+  const audioRow = rows.find((r) => r.key === 'audioProvider')
+  if (audioRow) overrides.audioProvider = audioRow.value // '' = dùng chung LLM chính
   const merged = AppConfigSchema.safeParse({ ...base, ...overrides })
   return merged.success ? merged.data : base
 }
@@ -168,6 +181,7 @@ export function publicConfig(cfg: AppConfig) {
     llmApiKey: mask(cfg.llmApiKey),
     sttApiKey: mask(cfg.sttApiKey),
     talkApiKey: mask(cfg.talkApiKey),
+    audioApiKey: mask(cfg.audioApiKey),
   }
 }
 
@@ -198,12 +212,43 @@ export function talkLlmConfig(cfg: AppConfig = getConfig()): AppConfig {
   return talk
 }
 
-/** LLM nghe được audio trực tiếp (gửi `input_audio` qua API tương thích OpenAI) */
+/** Cấu hình LLM nghe audio: provider riêng nếu có chọn, không thì dùng chung LLM chính */
+export function audioLlmConfig(cfg: AppConfig = getConfig()): AppConfig {
+  if (!cfg.audioProvider) return cfg
+  return {
+    ...cfg,
+    llmProvider: cfg.audioProvider,
+    llmModel: cfg.audioModel.trim(),
+    llmApiKey: cfg.audioApiKey,
+    llmBaseUrl: cfg.audioBaseUrl,
+  }
+}
+
+/**
+ * App không cần model "suy nghĩ" (chấm bài, soạn đề cần nhanh): mức reasoning_effort thấp nhất gửi qua API
+ * tương thích OpenAI. Chỉ gửi cho Gemini (proxy hay để mặc định nghĩ rất lâu); model khác không gửi để khỏi lỗi tham số lạ.
+ * Gemini 2.5 Flash tắt hẳn được ("none"), các bản khác thấp nhất là "low".
+ */
+export function lowestReasoningEffort(model: string): string | undefined {
+  const m = model.toLowerCase()
+  if (!m.includes('gemini')) return undefined
+  return /gemini-2\.5-flash/.test(m) ? 'none' : 'low'
+}
+
+/** model chỉ đọc chữ dù đi qua API tương thích OpenAI (gửi audio sẽ lỗi) */
+export const isTextOnlyModel = (
+  cfg: Pick<AppConfig, 'llmBaseUrl' | 'llmModel'>,
+) => /deepseek|moonshot|kimi/i.test(`${cfg.llmBaseUrl} ${cfg.llmModel}`)
+
+/** LLM nghe được audio trực tiếp (gửi `input_audio` qua API tương thích OpenAI), theo cấu hình nghe audio */
 export function hasAudioLlm(cfg: AppConfig): boolean {
+  const a = audioLlmConfig(cfg)
   return (
-    cfg.llmProvider !== 'anthropic' &&
-    cfg.llmProvider !== 'ollama' &&
-    hasLlm(cfg)
+    a.llmProvider !== 'anthropic' &&
+    a.llmProvider !== 'ollama' &&
+    hasLlm(a) &&
+    !!a.llmModel &&
+    !isTextOnlyModel(a)
   )
 }
 

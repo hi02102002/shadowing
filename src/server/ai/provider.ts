@@ -7,7 +7,7 @@ import { createOllamaChat } from '@tanstack/ai-ollama'
 import { toJSONSchema, ZodError } from 'zod'
 import type { z } from 'zod'
 
-import { getConfig } from '../config.ts'
+import { getConfig, lowestReasoningEffort } from '../config.ts'
 import type { AppConfig } from '../config.ts'
 
 interface UsageMeta {
@@ -143,20 +143,15 @@ export function textAdapter(cfg: AppConfig = getConfig()) {
 }
 
 /**
- * Mức suy nghĩ (reasoning effort) gửi kèm request. Model "thinking" mặc định thường nghĩ rất lâu
- * (vd. proxy Antigravity map gemini-3.8-flash → thinking HIGH), nên cho phép hạ xuống để trả lời nhanh hơn.
+ * Mặc định không cho model "suy nghĩ" để trả lời nhanh. Adapter có sẵn (OpenAI, Gemini, Claude, Ollama) nhận `reasoning: off`
+ * và tự hạ về mức thấp nhất model hỗ trợ (model lạ thì không gửi gì); OpenAI-compatible tự gửi reasoning_effort.
  */
-function modelOptions(cfg: AppConfig) {
-  const effort = cfg.llmReasoningEffort
-  if (!effort) return undefined
-  switch (cfg.llmProvider) {
-    case 'openai-compatible':
-      return { reasoning_effort: effort }
-    case 'openai':
-      return { reasoning: { effort } }
-    default:
-      return undefined
+function thinkingOptions(cfg: AppConfig) {
+  if (cfg.llmProvider === 'openai-compatible') {
+    const effort = lowestReasoningEffort(cfg.llmModel)
+    return effort ? { modelOptions: { reasoning_effort: effort } } : {}
   }
+  return { reasoning: { level: 'off', summary: false } }
 }
 
 function requireKey(cfg: AppConfig) {
@@ -201,7 +196,7 @@ export async function structured<T extends z.ZodType>(opts: {
 }): Promise<z.infer<T>> {
   const cfg = opts.cfg ?? getConfig()
   const adapter = textAdapter(opts.cfg) as any
-  const options = modelOptions(cfg)
+  const thinking = thinkingOptions(cfg)
   const messages = [{ role: 'user' as const, content: opts.prompt }]
   const meta = { feature: opts.feature, cfg: opts.cfg }
   const promptText = `${opts.system}\n${opts.prompt}`
@@ -215,7 +210,7 @@ export async function structured<T extends z.ZodType>(opts: {
           systemPrompts: [opts.system],
           messages,
           outputSchema: opts.schema,
-          modelOptions: options,
+          ...thinking,
           middleware,
         } as any) as unknown as Promise<unknown>,
       (r) => JSON.stringify(r),
@@ -233,7 +228,7 @@ export async function structured<T extends z.ZodType>(opts: {
           systemPrompts: [jsonInstruction(opts.system, opts.schema)],
           messages,
           stream: false,
-          modelOptions: options,
+          ...thinking,
           middleware,
         } as any) as unknown as Promise<{ text: string }>,
       (r) => r.text,
@@ -283,7 +278,7 @@ export async function* streamText(opts: {
       systemPrompts: [opts.system],
       messages: [{ role: 'user', content: opts.prompt }],
       stream: true,
-      modelOptions: modelOptions(cfg),
+      ...thinkingOptions(cfg),
       abortController,
       middleware,
     } as any)
