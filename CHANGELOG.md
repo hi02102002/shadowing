@@ -2,6 +2,12 @@
 
 Những gì mới trong từng phiên bản của Shadowing. Mỗi bản phát hành trên GitHub hiện đúng phần của phiên bản đó.
 
+## 0.0.58 — 2026-12-17
+
+### Mới
+
+- **Tự nhập câu hỏi Speaking Part 1**: trong khung Part 1 ở trang Nói theo đề có thể dán bộ câu hỏi của bạn (mỗi dòng một câu, dòng không phải câu hỏi là tên chủ đề). Giám khảo AI hỏi tên rồi hỏi lần lượt đúng các câu đó; để trống thì AI tự chọn câu hỏi như trước.
+
 ## 0.0.57 — 2026-12-04
 
 ### Mới
