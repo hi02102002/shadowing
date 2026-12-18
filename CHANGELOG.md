@@ -2,6 +2,17 @@
 
 Những gì mới trong từng phiên bản của Shadowing. Mỗi bản phát hành trên GitHub hiện đúng phần của phiên bản đó.
 
+## 0.0.61 — 2026-12-18
+
+### Mới
+
+- **Coach học tập** (mục "Coach" trên thanh điều hướng): coach AI xem chuỗi ngày, lộ trình, sổ lỗi, điểm và thẻ từ của bạn rồi nói nên học gì, theo thứ tự nào, ôn thế nào, kèm kế hoạch hôm nay có số phút và link tới đúng tính năng trong app. Hỏi tiếp qua lại được, có sẵn câu hỏi gợi ý; cột bên phải tóm tắt nhịp học, việc tiếp theo trong lộ trình, thẻ đến hạn và lỗi hay gặp.
+- Trang Lộ trình và IELTS có nút mở nhanh Coach.
+
+### Sửa lỗi
+
+- Bài nghe Tactics có đánh số mục trong audio (One, Two… / 1, 2…) giờ được soạn đúng số câu hỏi, mỗi mục một câu theo đúng thứ tự.
+
 ## 0.0.60 — 2026-12-18
 
 ### Mới
