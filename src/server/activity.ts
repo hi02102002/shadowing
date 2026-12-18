@@ -67,3 +67,25 @@ export function dailyActivity(since: string) {
   }
   return days
 }
+
+/** mỗi loại luyện: tổng số lượt, số lượt từ ngày `since` (YYYY-MM-DD) và ngày luyện gần nhất */
+export function activityByKind(since: string) {
+  const rows = db.all<{
+    kind: ActivityKind
+    total: number
+    recent: number
+    last: string
+  }>(
+    sql`select kind, count(*) as total,
+          sum(date(at, 'unixepoch', 'localtime') >= ${since}) as recent,
+          max(date(at, 'unixepoch', 'localtime')) as last
+        from (${EVENTS}) group by kind`,
+  )
+  const byKind = new Map(rows.map((r) => [r.kind, r]))
+  return ACTIVITY_KINDS.map((kind) => ({
+    kind,
+    total: byKind.get(kind)?.total ?? 0,
+    recent: byKind.get(kind)?.recent ?? 0,
+    last: byKind.get(kind)?.last ?? null,
+  }))
+}

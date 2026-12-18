@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Calendar, Clock, Loader2, Map as MapIcon, Plus, RefreshCw, Sparkles, Target, Trash2 } from 'lucide-react'
+import { Calendar, Clock, Lightbulb, Loader2, Map as MapIcon, Plus, RefreshCw, Sparkles, Target, Trash2 } from 'lucide-react'
 import { z } from 'zod'
 
 import { Badge } from '#/components/ui/badge'
@@ -597,6 +597,12 @@ function RoadmapDashboard({
           ))}
         </div>
         <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" asChild>
+            <Link to="/coach" className="no-underline">
+              <Lightbulb className="size-4" />
+              Hỏi Coach cách ôn
+            </Link>
+          </Button>
           <Button size="sm" variant="outline" onClick={onCreateNew}>
             <Plus className="size-4" />
             Lộ trình mới

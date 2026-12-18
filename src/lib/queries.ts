@@ -11,6 +11,7 @@ import { getEssentialBook, listEssentialBooks } from '#/server/fns/essential.ts'
 import { listCards, listDecks, studyQueue } from '#/server/fns/flashcards.ts'
 import { listMistakes, practiceStats } from '#/server/fns/review.ts'
 import { activityStats, aiUsageStats } from '#/server/fns/stats.ts'
+import { getCoachSnapshot } from '#/server/fns/coach.ts'
 import {
   getConversation,
   listConversations,
@@ -125,6 +126,12 @@ export const statsQuery = () =>
   queryOptions({
     queryKey: ['stats'],
     queryFn: () => practiceStats(),
+  })
+
+export const coachSnapshotQuery = () =>
+  queryOptions({
+    queryKey: ['coach-snapshot'],
+    queryFn: () => getCoachSnapshot(),
   })
 
 export const mistakesQueryKey = ['mistakes'] as const

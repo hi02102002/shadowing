@@ -24,6 +24,7 @@ const config = defineConfig({
         '/api/bing-image/:q': './src/server/bing-image-route.ts',
         '/api/tts': './src/server/tts-route.ts',
         '/api/conversation-stream': './src/server/conversation-stream-route.ts',
+        '/api/coach-stream': './src/server/coach-stream-route.ts',
         '/api/speaking-audio/:id': './src/server/speaking-audio-route.ts',
         '/api/pronunciation-audio/:id':
           './src/server/pronunciation-audio-route.ts',

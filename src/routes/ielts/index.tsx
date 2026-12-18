@@ -8,6 +8,7 @@ import {
   GraduationCap,
   Headphones,
   Layers,
+  Lightbulb,
   Loader2,
   MessagesSquare,
   NotebookPen,
@@ -54,6 +55,12 @@ function IeltsOverview() {
           Mỗi ngày mở trang này, làm hết các việc của "Hôm nay" theo thứ tự rồi
           đánh dấu xong.
         </p>
+        <Link
+          to="/coach"
+          className="flex w-fit items-center gap-1.5 text-sm text-primary"
+        >
+          <Lightbulb className="size-4" /> Chưa biết ôn thế nào? Hỏi Coach
+        </Link>
       </header>
 
       {isLoading ? (

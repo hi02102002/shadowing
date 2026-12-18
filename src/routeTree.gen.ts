@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AnkiBuilderRouteImport } from './routes/anki-builder'
+import { Route as CoachRouteImport } from './routes/coach'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as IeltsRouteRouteImport } from './routes/ielts/route'
 import { Route as ListeningRouteImport } from './routes/listening'
@@ -58,6 +59,11 @@ const IndexRoute = IndexRouteImport.update({
 const AnkiBuilderRoute = AnkiBuilderRouteImport.update({
   id: '/anki-builder',
   path: '/anki-builder',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CoachRoute = CoachRouteImport.update({
+  id: '/coach',
+  path: '/coach',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -255,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/ielts': typeof IeltsRouteRouteWithChildren
   '/anki-builder': typeof AnkiBuilderRoute
+  '/coach': typeof CoachRoute
   '/explore': typeof ExploreRoute
   '/listening': typeof ListeningRoute
   '/pronounce': typeof PronounceRoute
@@ -296,6 +303,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/anki-builder': typeof AnkiBuilderRoute
+  '/coach': typeof CoachRoute
   '/explore': typeof ExploreRoute
   '/listening': typeof ListeningRoute
   '/pronounce': typeof PronounceRoute
@@ -338,6 +346,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/ielts': typeof IeltsRouteRouteWithChildren
   '/anki-builder': typeof AnkiBuilderRoute
+  '/coach': typeof CoachRoute
   '/explore': typeof ExploreRoute
   '/listening': typeof ListeningRoute
   '/pronounce': typeof PronounceRoute
@@ -382,6 +391,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ielts'
     | '/anki-builder'
+    | '/coach'
     | '/explore'
     | '/listening'
     | '/pronounce'
@@ -423,6 +433,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/anki-builder'
+    | '/coach'
     | '/explore'
     | '/listening'
     | '/pronounce'
@@ -464,6 +475,7 @@ export interface FileRouteTypes {
     | '/'
     | '/ielts'
     | '/anki-builder'
+    | '/coach'
     | '/explore'
     | '/listening'
     | '/pronounce'
@@ -507,6 +519,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   IeltsRouteRoute: typeof IeltsRouteRouteWithChildren
   AnkiBuilderRoute: typeof AnkiBuilderRoute
+  CoachRoute: typeof CoachRoute
   ExploreRoute: typeof ExploreRoute
   ListeningRoute: typeof ListeningRoute
   PronounceRoute: typeof PronounceRoute
@@ -548,6 +561,13 @@ declare module '@tanstack/react-router' {
       path: '/anki-builder'
       fullPath: '/anki-builder'
       preLoaderRoute: typeof AnkiBuilderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/coach': {
+      id: '/coach'
+      path: '/coach'
+      fullPath: '/coach'
+      preLoaderRoute: typeof CoachRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -867,6 +887,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   IeltsRouteRoute: IeltsRouteRouteWithChildren,
   AnkiBuilderRoute: AnkiBuilderRoute,
+  CoachRoute: CoachRoute,
   ExploreRoute: ExploreRoute,
   ListeningRoute: ListeningRoute,
   PronounceRoute: PronounceRoute,
