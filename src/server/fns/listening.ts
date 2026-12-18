@@ -13,6 +13,7 @@ import {
   LISTENING_LEVELS,
   LISTENING_SOURCE_INFO,
   LISTENING_SOURCES,
+  countSpokenItems,
 } from '#/lib/listening.ts'
 import type { ListeningFormat, ListeningSection } from '#/lib/listening.ts'
 import {
@@ -164,6 +165,7 @@ export const generateListeningQuestions = createServerFn({ method: 'POST' })
       const transcript = section.transcript.map((line) =>
         line.replace(/\[\[|]]/g, ''),
       )
+      const items = Math.min(countSpokenItems(transcript), 12)
       const output = await structured({
         feature: 'listening',
         system: LISTENING_SYSTEM,
@@ -171,7 +173,8 @@ export const generateListeningQuestions = createServerFn({ method: 'POST' })
           title: `${row.title} · ${section.title}`,
           transcript,
           level: row.level as (typeof LISTENING_LEVELS)[number],
-          count: perSection,
+          count: items || perSection,
+          items,
           format,
         }),
         schema: ReadingQuestionsSchema,

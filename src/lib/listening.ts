@@ -69,3 +69,37 @@ export interface ListeningLibraryItem {
   levelLabel: string
   date?: string
 }
+
+const NUMBER_WORDS = [
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+  'eleven',
+  'twelve',
+]
+
+/**
+ * Số mục bài tập được đọc trong audio ("One. … Two. …", "2. …", "Number 3 …").
+ * Mục 1 có thể không được đọc. Trả về 0 khi lời thoại không đánh số.
+ */
+export function countSpokenItems(transcript: string[]): number {
+  const text = transcript.join('\n')
+  const marker =
+    /(?:^|[.?!]\s+|\n)(?:number\s+)?(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*[.,:]/gim
+  let last = 0
+  for (const match of text.matchAll(marker)) {
+    const token = match[1].toLowerCase()
+    const n = /^\d+$/.test(token)
+      ? Number(token)
+      : NUMBER_WORDS.indexOf(token) + 1
+    if (n === last + 1 || (last === 0 && n === 2)) last = n
+  }
+  return last >= 2 ? last : 0
+}

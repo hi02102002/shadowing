@@ -979,15 +979,20 @@ export function listeningQuestionsPrompt(opts: {
   transcript: string[]
   level: ListeningLevel
   count: number
+  /** số mục được xướng số thứ tự trong audio (One, Two… / 1, 2…); 0 nếu không đánh số */
+  items?: number
   format: 'standard' | 'ielts'
 }) {
   const types: readonly AiQuestionType[] = ['choice', 'gap', 'short']
+  const order = opts.items
+    ? `Audio chia thành ${opts.items} mục, người đọc xướng số thứ tự trước mỗi mục (One/1, Two/2…; mục 1 có thể không xướng). Soạn đúng ${opts.items} câu, mỗi mục đúng một câu và theo đúng thứ tự mục; prompt mở đầu bằng số mục, ví dụ "1. …", "2. …" để người nghe biết đang ở mục nào.`
+    : 'Câu hỏi xếp theo thứ tự thông tin xuất hiện.'
   return `Bài nghe (trình độ ${opts.level}): ${opts.title}
 Lời thoại:
 """
 ${opts.transcript.join('\n')}
 """
-Hãy soạn ${opts.count} câu hỏi nghe hiểu cho bài trên. Câu hỏi xếp theo thứ tự thông tin xuất hiện; evidence chép nguyên văn từ lời thoại.
+Hãy soạn ${opts.count} câu hỏi nghe hiểu cho bài trên. ${order} evidence chép nguyên văn từ lời thoại.
 ${questionRules({ count: opts.count, types, format: opts.format })}`
 }
 
